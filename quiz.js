@@ -166,7 +166,7 @@ const MAKERS = {
   way: [.8, "blue", ctx => {
     for (let i = 0; i < 30; i++) {
       const a = any(homeCities(ctx).concat(CITIES.slice(30, 45)), ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), b = bearing(ctx.lat, ctx.lon, a[1], a[2]);
-      const k = Math.round(b / 90) % 4, off = Math.abs(turn(k * 90, b)), id = "w" + a[0] + Math.round(ctx.lat * 2);
+      const k = Math.round(b / 90) % 4, off = Math.abs(turn(k * 90, b)), id = "w" + a[0]; // each city once a trip
       if (x < 15 || off > 25 || ctx.st.asked.has(id)) continue;
       return { id, place: "Right now", q: `Is ${a[0]} north, south, east or west of here?`, a: ["North", "East", "South", "West"][k], more: `It's ${roundMiles(x)} miles away.` };
     }
@@ -175,7 +175,7 @@ const MAKERS = {
   pointing: [.5, "blue", ctx => {
     if (!ctx.mv || ctx.mv.speed < 15) return null;
     for (let i = 0; i < 20; i++) {
-      const a = any(homeCities(ctx), ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), t = turn(ctx.mv.head, bearing(ctx.lat, ctx.lon, a[1], a[2])), id = "x" + a[0] + Math.round(ctx.lat * 2);
+      const a = any(homeCities(ctx), ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), t = turn(ctx.mv.head, bearing(ctx.lat, ctx.lon, a[1], a[2])), id = "x" + a[0];
       if (x < 20 || ctx.st.asked.has(id)) continue;
       const side = Math.abs(t) < 35 ? "Straight ahead" : Math.abs(t) > 145 ? "Behind us" : t < 0 ? "To our left" : "To our right";
       return { id, place: "Right now", q: `Without looking: is ${a[0]} straight ahead, behind us, to our left or to our right?`, a: side, more: `It's ${roundMiles(x)} miles away.` };
