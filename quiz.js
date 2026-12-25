@@ -50,7 +50,8 @@ const SPOT_XMAS = ["a house covered in Christmas lights", "a Christmas tree in a
 const SPOT_XMAS_DAY = ["a wreath on a front door", "someone wearing a Santa hat", "a reindeer decoration in a garden", "a car with antlers or a red nose"];
 const isDark = (d = new Date()) => { const h = d.getHours() + d.getMinutes() / 60, m = d.getMonth(); const set = [16.2, 17, 18, 19.8, 20.6, 21.3, 21.3, 20.6, 19.5, 18.3, 16.5, 16][m], rise = [8.1, 7.4, 6.4, 6.3, 5.3, 4.7, 4.9, 5.6, 6.5, 7.3, 7.2, 8][m]; return h < rise || h > set + .5; };
 
-const SPOTS = PLACES.map(([place, lat, lon, r, q, a, more]) => ({ id: "p" + place + q.slice(0, 24), place, lat, lon, r, q, a, more, kids: true }));
+// An eighth field of 0 marks a place question as too grim for children (executions, shipwrecks)
+const SPOTS = PLACES.map(([place, lat, lon, r, q, a, more, kids]) => ({ id: "p" + place + q.slice(0, 24), place, lat, lon, r, q, a, more, kids: kids !== 0 }));
 const BORN = PEOPLE.map(([name, what, year, town, lat, lon, fame]) => ({ id: "b" + name, name, what, year, town, lat, lon, fame }));
 const QUIZ = (() => { const seen = new Set(); return [...GENERAL.map(g => [g[0], g[1], g[2], 1]), ...TRIVIA].filter(q => { const k = q[0].slice(0, 110).toLowerCase(); return !seen.has(k) && seen.add(k); }); })();
 
@@ -74,13 +75,16 @@ function comingUp(ctx, lat, lon) {
 
 const KID_JOBS = /singer|actor|actress|footballer|author|writer|presenter|comedian|musician|racing driver|athlete|cricketer|tennis|boxer|novelist|illustrator|swimmer|cyclist|rapper|youtuber|chef|band/i;
 
+const keyWords = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 3 && !["castle", "abbey", "cathedral", "house", "park", "palace", "church", "bridge", "services", "saint"].includes(w));
+const givesAway = (place, answer) => { const a = keyWords(answer); return keyWords(place).some(w => a.includes(w)); };
+
 // Each maker takes a context and returns a question, or null if it has nothing new here.
 // ctx: {lat, lon, mv: {head, speed} or null, st, r, kids}
 const MAKERS = {
   place: [3, "brown", ctx => {
     let best = null, s = 0;
     for (const q of SPOTS) {
-      if (ctx.st.asked.has(q.id)) continue;
+      if (ctx.st.asked.has(q.id) || (ctx.kids && !q.kids)) continue;
       const d = miles(ctx.lat, ctx.lon, q.lat, q.lon);
       if (d > q.r) continue;
       const v = (1.2 - d / q.r) * aheadWeight(ctx, q.lat, q.lon);
@@ -88,7 +92,9 @@ const MAKERS = {
     }
     if (!best) return null;
     const cu = comingUp(ctx, best.lat, best.lon);
-    return { ...best, place: cu ? `${best.place}, ${cu.toLowerCase()}` : best.place, look: best.place };
+    // The sign is read out first, so don't let it give the answer away ("Windermere. What's England's largest lake?")
+    const label = givesAway(best.place, best.a) ? "Nearby" : best.place;
+    return { ...best, place: cu ? `${label}, ${cu.toLowerCase()}` : label, look: best.place };
   }],
   person: [4, "green", ctx => {
     for (const r of [6, 14, 25]) {
@@ -587,4 +593,4 @@ if (typeof document !== "undefined") {
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
-if (typeof module !== "undefined") module.exports = { pick, newState, miles, QUIZ, SPOTS, BORN, MAKERS, chunks, answerLine };
+if (typeof module !== "undefined") module.exports = { pick, newState, miles, QUIZ, SPOTS, BORN, MAKERS, chunks, answerLine, givesAway };

@@ -38,4 +38,9 @@ ok('adults never get the questions meant only for children', () => {
   assert.ok(only.size > 40);
   for (let i = 0; i < 1500; i++) { const q = X.pick(null, null, st); assert.ok(!only.has(q.id), q.q); }
 });
+ok('the place read out first never gives the answer away', () => {
+  assert.ok(X.givesAway('Windermere', 'Windermere') && X.givesAway('Spaghetti Junction', 'Spaghetti Junction') && X.givesAway('Watford Gap services', 'Watford Gap'));
+  assert.ok(!X.givesAway('Wigan', 'River Douglas') && !X.givesAway('Bolton', 'Fred Dibnah'));
+  for (const s of X.SPOTS) { const q = X.MAKERS.place[2]({ lat: s.lat, lon: s.lon, mv: null, st: { asked: new Set(X.SPOTS.filter(o => o !== s).map(o => o.id)) }, r: Math.random, kids: false }); if (q) assert.ok(!X.givesAway(q.place, q.a), q.place + ': ' + q.a); }
+});
 console.log(n, 'checks passed');
