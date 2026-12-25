@@ -458,7 +458,25 @@ const PLACES=[
 ["Bishop Auckland", 54.6664, -1.6702, 5.0, "Auckland Castle, in Bishop Auckland, was the home of the Bishops of where for over 800 years?", "Durham", "It's now a museum and art gallery."],
 ["Formby", 53.5586, -3.0666, 5.0, "The pinewoods at Formby are one of the last places in England to see which animal?", "The red squirrel", "Grey squirrels have pushed them out of most of the country."],
 ["Ormskirk", 53.5665, -2.8869, 4.0, "What's unusual about the parish church in Ormskirk?", "It has both a tower and a spire", "There's a local legend about two sisters who couldn't agree which to build."],
-["Newry", 54.176, -6.349, 5.0, "Newry, in Northern Ireland, sits on the border between which two counties?", "Armagh and Down", "It became a city in 2002."]];
+["Newry", 54.176, -6.349, 5.0, "Newry, in Northern Ireland, sits on the border between which two counties?", "Armagh and Down", "It became a city in 2002."],
+["Tuam", 53.515, -8.851, 5.0, "Which band, famous for N17 and I Useta Lover, comes from Tuam in County Galway?", "The Saw Doctors", "N17 is the road from Tuam towards Galway."],
+["Westport", 53.8008, -9.5364, 5.0, "Westport House, in County Mayo, was built by descendants of which famous pirate queen?", "Grace O'Malley", "She was also called Granuaile, and met Elizabeth I in 1593."],
+["Sligo", 54.3333, -8.5, 5.0, "Which poet is buried at Drumcliff churchyard, under the mountain Ben Bulben?", "W. B. Yeats", "He won the Nobel Prize for Literature in 1923."],
+["Kildare", 53.1577, -6.9113, 5.0, "Which saint founded a famous monastery at Kildare, around the year 480?", "Saint Brigid", "She's one of Ireland's patron saints, with Patrick."],
+["Enniskillen", 54.3447, -7.6389, 5.0, "What's unusual about where Enniskillen is built?", "It's on an island", "It sits between the two parts of Lough Erne."],
+["Portrush", 55.2047, -6.6522, 5.0, "Which golf championship came to Royal Portrush in 1951 and again in 2019?", "The Open", "Shane Lowry won it in 2019."],
+["Hillsborough", 54.4613, -6.086, 5.0, "Hillsborough Castle is the official home of the King in which part of the UK?", "Northern Ireland", "The Secretary of State for Northern Ireland lives there too."],
+["Parliament Buildings", 54.605, -5.8321, 4.0, "What's the name of the building in east Belfast where Northern Ireland's Assembly meets?", "Stormont", "It opened in 1932."],
+["Donegal", 54.6381, -8.6814, 8.0, "Slieve League in County Donegal has some of the highest what in Europe?", "Sea cliffs", "They're about three times the height of the Cliffs of Moher."],
+["Galway", 53.298, -8.997, 5.0, "Galway hosts which famous horse racing festival every summer?", "The Galway Races", "It lasts a week, at Ballybrit."],
+["Carrauntoohil", 51.9994, -9.7427, 10.0, "What's the highest mountain in Ireland?", "Carrauntoohil", "It's 1,038 metres, in Kerry's MacGillycuddy's Reeks."],
+["Trim", 53.555, -6.7897, 5.0, "Trim Castle, the biggest Norman castle in Ireland, was used in which Mel Gibson film?", "Braveheart", "It stood in for York."],
+["Slane", 53.709, -6.561, 5.0, "Slane Castle, in County Meath, is famous for what in its grounds?", "Huge rock concerts", "U2, the Rolling Stones and Queen have all played there."],
+["Athy", 52.992, -6.987, 5.0, "Which Antarctic explorer was born near Athy, in County Kildare?", "Ernest Shackleton", "There's a statue of him in the town."],
+["Birr", 53.0954, -7.9148, 5.0, "In 1845, the Earl of Rosse built the world's biggest what at Birr Castle?", "Telescope", "It was called the Leviathan, and stayed the biggest for over 70 years."],
+["Clonakilty", 51.6219, -8.8864, 5.0, "Clonakilty, in County Cork, is famous for which food?", "Black pudding", "Michael Collins was born near the town too."],
+["Moneygall", 52.88, -7.9563, 5.0, "Which American president had ancestors from Moneygall in County Offaly?", "Barack Obama", "He visited in 2011 and had a pint in the pub."],
+["Wexford", 52.3369, -6.4633, 5.0, "Wexford is famous for a festival of what every autumn?", "Opera", "The Wexford Festival Opera began in 1951."]];
 // question, answer, a line more
 const GENERAL=[
 ["Which planet is closest to the sun?", "Mercury", "Venus is hotter, though."],
