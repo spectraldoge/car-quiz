@@ -245,12 +245,14 @@ function inSeason(d = new Date()) { return (d.getMonth() === 11 && d.getDate() >
 function general(st, kids) {
   // In December and early January, about one general question in four is from the Christmas round
   if (typeof XMAS !== "undefined" && inSeason() && st.rand() < .25) {
-    const left = XMAS.filter(x => (!kids || x[3]) && !st.asked.has("x" + x[0].slice(0, 60)));
+    const left = XMAS.filter(x => (kids ? x[3] : x[3] !== 2) && !st.asked.has("x" + x[0].slice(0, 60)));
     if (left.length) { const x = any(left, st.rand); return { id: "x" + x[0].slice(0, 60), place: "Christmas round", q: x[0], a: x[1], more: x[2], type: "general", colour: "green" }; }
   }
   if (!st.pool || !st.pool.length) {
-    let g = QUIZ.map((q, i) => i).filter(i => (!kids || QUIZ[i][3]) && !st.asked.has("t" + QUIZ[i][0].slice(0, 110)));
-    if (g.length < 20) { for (const k of [...st.asked]) if (k[0] === "t") st.asked.delete(k); g = QUIZ.map((q, i) => i).filter(i => !kids || QUIZ[i][3]); }
+    // The fourth field: 1 suits children too, 2 is only for children (too easy for a car full of adults)
+    const fits = q => kids ? q[3] : q[3] !== 2;
+    let g = QUIZ.map((q, i) => i).filter(i => fits(QUIZ[i]) && !st.asked.has("t" + QUIZ[i][0].slice(0, 110)));
+    if (g.length < 20) { for (const k of [...st.asked]) if (k[0] === "t") st.asked.delete(k); g = QUIZ.map((q, i) => i).filter(i => fits(QUIZ[i])); }
     st.pool = shuffle(g, st.rand);
   }
   const q = QUIZ[st.pool.pop()];
