@@ -327,3 +327,276 @@ const GENERAL=[
 ["How many years is a millennium?", "A thousand", "A century is a hundred."]];
 // Pretend drive, London to York: lat, lon, mile
 const DEMO=[[51.507533,-0.128021,0],[51.515,-0.142,1.0],[51.524,-0.153,2.0],[51.534,-0.163,3.0],[51.544,-0.176,4.0],[51.554,-0.191,5.0],[51.565,-0.206,6.0],[51.576,-0.219,7.0],[51.577,-0.236,8.1],[51.591,-0.236,9.1],[51.606,-0.241,10.1],[51.623,-0.259,11.6],[51.636,-0.268,12.6],[51.636,-0.291,13.6],[51.639,-0.314,14.6],[51.646,-0.334,15.6],[51.658,-0.345,16.7],[51.669,-0.363,17.7],[51.681,-0.376,18.8],[51.695,-0.376,19.8],[51.71,-0.384,20.8],[51.724,-0.388,21.8],[51.738,-0.395,22.9],[51.75,-0.41,23.9],[51.764,-0.416,25.0],[51.779,-0.412,26.0],[51.793,-0.412,27.0],[51.808,-0.415,28.0],[51.823,-0.418,29.1],[51.838,-0.42,30.1],[51.852,-0.423,31.1],[51.865,-0.436,32.2],[51.877,-0.449,33.2],[51.887,-0.466,34.2],[51.902,-0.475,35.3],[51.915,-0.487,36.3],[51.928,-0.496,37.3],[51.943,-0.499,38.4],[51.955,-0.513,39.4],[51.968,-0.525,40.4],[51.983,-0.528,41.5],[51.998,-0.541,42.7],[52.011,-0.554,43.7],[52.019,-0.575,44.8],[52.025,-0.597,45.8],[52.031,-0.622,46.9],[52.037,-0.644,48.0],[52.047,-0.665,49.1],[52.054,-0.688,50.2],[52.062,-0.708,51.2],[52.071,-0.727,52.2],[52.081,-0.745,53.3],[52.093,-0.758,54.3],[52.105,-0.778,55.5],[52.115,-0.799,56.6],[52.126,-0.815,57.6],[52.138,-0.832,58.7],[52.151,-0.844,59.7],[52.163,-0.857,60.7],[52.174,-0.874,61.8],[52.184,-0.893,62.8],[52.194,-0.91,63.8],[52.204,-0.927,64.8],[52.211,-0.949,65.9],[52.219,-0.968,66.9],[52.225,-0.992,67.9],[52.23,-1.014,69.0],[52.236,-1.037,70.0],[52.245,-1.058,71.1],[52.254,-1.076,72.1],[52.265,-1.091,73.1],[52.279,-1.097,74.1],[52.296,-1.113,75.5],[52.309,-1.124,76.5],[52.321,-1.137,77.5],[52.334,-1.148,78.5],[52.349,-1.154,79.5],[52.366,-1.16,80.8],[52.381,-1.166,81.8],[52.396,-1.173,82.9],[52.411,-1.181,84.0],[52.425,-1.191,85.0],[52.439,-1.194,86.0],[52.454,-1.192,87.1],[52.469,-1.193,88.1],[52.483,-1.192,89.1],[52.498,-1.19,90.1],[52.512,-1.182,91.2],[52.526,-1.176,92.2],[52.54,-1.183,93.2],[52.555,-1.185,94.2],[52.569,-1.192,95.3],[52.583,-1.198,96.3],[52.598,-1.195,97.3],[52.612,-1.201,98.4],[52.628,-1.212,99.6],[52.641,-1.224,100.6],[52.652,-1.239,101.6],[52.66,-1.26,102.6],[52.67,-1.281,103.7],[52.686,-1.289,104.9],[52.7,-1.293,105.9],[52.715,-1.289,106.9],[52.729,-1.282,107.9],[52.744,-1.277,109.1],[52.76,-1.274,110.2],[52.775,-1.278,111.2],[52.789,-1.288,112.3],[52.802,-1.301,113.3],[52.816,-1.306,114.3],[52.831,-1.3,115.4],[52.845,-1.296,116.4],[52.86,-1.302,117.5],[52.874,-1.31,118.5],[52.888,-1.305,119.5],[52.902,-1.299,120.5],[52.916,-1.3,121.5],[52.931,-1.299,122.6],[52.942,-1.283,123.6],[52.956,-1.274,124.6],[52.967,-1.259,125.6],[52.98,-1.249,126.6],[52.992,-1.233,127.7],[53.006,-1.234,128.7],[53.02,-1.245,129.8],[53.034,-1.25,130.8],[53.049,-1.257,131.8],[53.062,-1.268,132.9],[53.073,-1.284,133.9],[53.084,-1.3,135.0],[53.097,-1.314,136.0],[53.108,-1.328,137.0],[53.122,-1.333,138.0],[53.136,-1.33,139.0],[53.151,-1.329,140.1],[53.165,-1.324,141.1],[53.18,-1.324,142.1],[53.195,-1.324,143.1],[53.209,-1.323,144.2],[53.223,-1.33,145.2],[53.239,-1.333,146.3],[53.253,-1.326,147.3],[53.263,-1.309,148.3],[53.278,-1.3,149.4],[53.297,-1.292,150.8],[53.313,-1.283,151.9],[53.328,-1.282,153.0],[53.342,-1.291,154.0],[53.357,-1.285,155.1],[53.373,-1.282,156.2],[53.389,-1.276,157.3],[53.402,-1.264,158.3],[53.419,-1.254,159.6],[53.434,-1.244,160.7],[53.447,-1.232,161.7],[53.456,-1.209,162.9],[53.464,-1.186,164.0],[53.472,-1.165,165.0],[53.482,-1.151,166.0],[53.494,-1.166,167.0],[53.506,-1.177,168.0],[53.52,-1.177,169.0],[53.532,-1.192,170.0],[53.544,-1.208,171.1],[53.557,-1.216,172.1],[53.571,-1.218,173.1],[53.588,-1.214,174.3],[53.602,-1.22,175.3],[53.616,-1.229,176.3],[53.629,-1.24,177.4],[53.641,-1.254,178.4],[53.657,-1.264,179.6],[53.671,-1.262,180.6],[53.685,-1.267,181.7],[53.699,-1.276,182.8],[53.712,-1.287,183.8],[53.727,-1.289,184.8],[53.739,-1.278,185.8],[53.754,-1.276,186.9],[53.769,-1.287,188.1],[53.779,-1.305,189.1],[53.788,-1.322,190.1],[53.8,-1.332,191.1],[53.813,-1.342,192.2],[53.828,-1.338,193.2],[53.843,-1.342,194.3],[53.856,-1.338,195.3],[53.863,-1.317,196.3],[53.87,-1.291,197.5],[53.875,-1.267,198.5],[53.885,-1.25,199.5],[53.891,-1.228,200.6],[53.898,-1.207,201.6],[53.907,-1.186,202.6],[53.917,-1.169,203.6],[53.921,-1.145,204.6],[53.926,-1.122,205.7],[53.937,-1.109,206.7],[53.95,-1.099,207.7],[53.958,-1.082,208.7],[53.958,-1.082,208.7]];
+// Christmas round: asked more often in December and early January. question, answer, a line more, 1 if it suits children
+const XMAS=[
+[
+"What colour is Father Christmas's suit, usually?",
+"Red",
+"He's been shown in green, blue and brown over the years.",
+1
+],
+[
+"How many reindeer pull Santa's sleigh, counting Rudolph?",
+"Nine",
+"Rudolph joined in a story written in 1939.",
+1
+],
+[
+"What does Rudolph have that the other reindeer don't?",
+"A shiny red nose",
+"It helps him guide the sleigh through fog.",
+1
+],
+[
+"What do people traditionally leave out for Father Christmas on Christmas Eve?",
+"A mince pie and a drink",
+"And a carrot for the reindeer.",
+1
+],
+[
+"What's the name of the snowman in Frozen?",
+"Olaf",
+"He loves warm hugs.",
+1
+],
+[
+"In The Snowman, where does the snowman take the boy?",
+"Flying, to the North Pole",
+"To meet Father Christmas.",
+1
+],
+[
+"What's a baby reindeer called?",
+"A calf",
+"Both male and female reindeer grow antlers.",
+1
+],
+[
+"Which Christmas plant has white berries, and is hung for people to kiss under?",
+"Mistletoe",
+"Holly has red berries.",
+1
+],
+[
+"What do you call the little cakes filled with dried fruit that people eat at Christmas?",
+"Mince pies",
+"They used to have real meat in them.",
+1
+],
+[
+"In the song, what did my true love give to me on the first day of Christmas?",
+"A partridge in a pear tree",
+"The song first appeared in print in 1780.",
+1
+],
+[
+"What do people put on top of a Christmas tree?",
+"A star or an angel",
+"Or sometimes a fairy.",
+1
+],
+[
+"What are Santa's helpers called?",
+"Elves",
+"They make the toys in his workshop.",
+1
+],
+[
+"Which Christmas character says 'Bah! Humbug!'?",
+"Ebenezer Scrooge",
+"From A Christmas Carol by Charles Dickens.",
+1
+],
+[
+"What's the name of the green creature who tries to steal Christmas?",
+"The Grinch",
+"He lives on Mount Crumpit.",
+1
+],
+[
+"In the nativity story, how many wise men visited baby Jesus?",
+"Three",
+"The story doesn't actually give a number, but they brought three gifts.",
+1
+],
+[
+"What were the three gifts the wise men brought?",
+"Gold, frankincense and myrrh",
+"Frankincense and myrrh are sweet-smelling tree resins.",
+1
+],
+[
+"In which town was Jesus born, according to the Bible?",
+"Bethlehem",
+"It's near Jerusalem.",
+1
+],
+[
+"What's the name for the calendar with little doors you open in December?",
+"An advent calendar",
+"The first printed ones were made in Germany.",
+1
+],
+[
+"What do you pull at the Christmas dinner table that goes bang?",
+"A cracker",
+"The bang comes from a thin strip with a chemical on it.",
+1
+],
+[
+"What's the name of Santa's most famous reindeer?",
+"Rudolph",
+"His full title is Rudolph the Red-Nosed Reindeer.",
+1
+],
+[
+"In the film Love Actually, which country does the Prime Minister's speech praise?",
+"Britain",
+"Hugh Grant played the Prime Minister.",
+0
+],
+[
+"Which band had the 1973 hit Merry Xmas Everybody?",
+"Slade",
+"Noddy Holder sings it.",
+0
+],
+[
+"Which singer had a huge Christmas hit with All I Want for Christmas Is You?",
+"Mariah Carey",
+"It came out in 1994 and keeps returning to the charts.",
+0
+],
+[
+"Which band released Fairytale of New York, with Kirsty MacColl?",
+"The Pogues",
+"It came out in 1987.",
+0
+],
+[
+"Which British TV programme has been shown every Christmas since 1982, with a boy and a flying snowman?",
+"The Snowman",
+"The song Walking in the Air was sung by Peter Auty.",
+0
+],
+[
+"Which Christmas film is set at Nakatomi Plaza?",
+"Die Hard",
+"People still argue about whether it counts as a Christmas film.",
+0
+],
+[
+"In It's a Wonderful Life, what happens every time a bell rings?",
+"An angel gets his wings",
+"Clarence is the angel trying to earn his.",
+0
+],
+[
+"Which actor played Buddy in the film Elf?",
+"Will Ferrell",
+"He was raised by elves at the North Pole.",
+0
+],
+[
+"Which actor played Kevin in Home Alone?",
+"Macaulay Culkin",
+"His family went to Paris without him.",
+0
+],
+[
+"Which Muppet plays Bob Cratchit in The Muppet Christmas Carol?",
+"Kermit the Frog",
+"Michael Caine plays Scrooge.",
+0
+],
+[
+"What's the traditional Christmas cake decoration made of almonds and sugar?",
+"Marzipan",
+"It goes under the icing.",
+0
+],
+[
+"Which saint is Santa Claus based on?",
+"Saint Nicholas",
+"A bishop from Myra, in what's now Turkey.",
+0
+],
+[
+"In which country did the tradition of the Christmas tree begin?",
+"Germany",
+"Prince Albert made it popular in Britain.",
+0
+],
+[
+"What date is Twelfth Night, when decorations traditionally come down?",
+"The 5th or 6th of January",
+"People disagree on which.",
+0
+],
+[
+"Which Christmas carol begins 'Hark!'?",
+"Hark! The Herald Angels Sing",
+"The words are by Charles Wesley.",
+0
+],
+[
+"In which country is Christmas dinner traditionally eaten on Christmas Eve, with 12 dishes and no meat?",
+"Poland",
+"An empty place is often laid for an unexpected guest.",
+0
+],
+[
+"What's the name of the Norwegian Christmas tree sent to London every year?",
+"The Trafalgar Square tree",
+"Oslo has sent one every year since 1947, as thanks for help in the war.",
+0
+],
+[
+"What's a Yule log?",
+"A chocolate log cake",
+"Originally, a real log burned in the hearth.",
+0
+],
+[
+"Which British coin was once hidden in Christmas puddings for luck?",
+"A sixpence",
+"Whoever found it would have good luck in the new year.",
+0
+],
+[
+"Where does Boxing Day get its name, most likely?",
+"Christmas boxes given to servants and workers",
+"On the day after Christmas.",
+0
+],
+[
+"What's the best-selling Christmas single of all time?",
+"White Christmas, by Bing Crosby",
+"It's sold more than 50 million copies.",
+0
+],
+[
+"In The Nutcracker ballet, who wrote the music?",
+"Tchaikovsky",
+"It was first performed in 1892.",
+0
+],
+[
+"What's the Christmas number one in the UK traditionally decided by?",
+"Sales and streams in the week before Christmas",
+"For five years running, from 2018, it was a song about sausage rolls.",
+0
+],
+[
+"Which Christmas tradition did the Victorians start with a card in 1843?",
+"Sending Christmas cards",
+"Sir Henry Cole had the first ones printed.",
+0
+],
+[
+"What do Australians often eat on Christmas Day, because it's summer there?",
+"A barbecue or seafood",
+"Prawns are popular.",
+0
+]
+];
