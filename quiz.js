@@ -75,7 +75,7 @@ const MAKERS = {
     }
     if (!best) return null;
     const cu = comingUp(ctx, best.lat, best.lon);
-    return { ...best, place: cu ? `${best.place}, ${cu.toLowerCase()}` : best.place };
+    return { ...best, place: cu ? `${best.place}, ${cu.toLowerCase()}` : best.place, look: best.place };
   }],
   person: [4, "green", ctx => {
     for (const r of [6, 14, 25]) {
@@ -92,7 +92,7 @@ const MAKERS = {
         const an = /^[aeiou]/i.test(best.what) ? "an" : "a";
         const q = ctx.r() < .5 ? `Which ${best.what} was born in ${best.town} in ${best.year}? Their initials are ${ini}.`
           : `Born in ${best.town} in ${best.year}: ${an} ${best.what}, with the initials ${ini}. Who is it?`;
-        return { id: best.id, place: best.town, q, a: best.name, more: "" };
+        return { id: best.id, place: best.town, q, a: best.name, more: "", look: best.name };
       }
     }
     return null;
@@ -166,7 +166,7 @@ const MAKERS = {
     const a = any(near, ctx.r), o = uniq(t.map(x => x[4])).filter(c => c !== a[4]).slice(0, 5);
     if (o.length < 2) return null;
     const b = any(o, ctx.r), c = any(o.filter(x => x !== b), ctx.r);
-    return { id: "k" + a[0], place: a[0], q: `Which historic county is ${a[0]} in? ${three(a[4], b, c, ctx.r)}?`, a: a[4], more: "" };
+    return { id: "k" + a[0], look: a[0], place: a[0], q: `Which historic county is ${a[0]} in? ${three(a[4], b, c, ctx.r)}?`, a: a[4], more: "" };
   }],
   river: [2, "green", ctx => {
     const a = within(RIVERS, ctx.lat, ctx.lon, 12).find(x => !ctx.st.asked.has("r" + x[0]));
@@ -174,7 +174,7 @@ const MAKERS = {
     const o = uniq(within(RIVERS, ctx.lat, ctx.lon, 200).map(x => x[3])).filter(x => x !== a[3]).slice(0, 6);
     if (o.length < 2) return null;
     const b = any(o, ctx.r), c = any(o.filter(x => x !== b), ctx.r);
-    return { id: "r" + a[0], place: a[0], q: `Which river runs through ${a[0]}? ${three(a[3], b, c, ctx.r)}?`, a: a[3], more: "" };
+    return { id: "r" + a[0], look: a[0], place: a[0], q: `Which river runs through ${a[0]}? ${three(a[3], b, c, ctx.r)}?`, a: a[3], more: "" };
   }],
   spot: [.4, "amber", ctx => {
     if (!ctx.mv || ctx.mv.speed < 8) return null;
@@ -185,7 +185,7 @@ const MAKERS = {
   }],
   ground: [2, "green", ctx => {
     const a = within(GROUNDS, ctx.lat, ctx.lon, 12, 2).find(x => !ctx.st.asked.has("F" + x[0]));
-    return a && { id: "F" + a[0], place: "Football nearby", q: `Which football club plays at ${a[1]}?`, a: a[0], more: "" };
+    return a && { id: "F" + a[0], look: a[1], place: "Football nearby", q: `Which football club plays at ${a[1]}?`, a: a[0], more: "" };
   }],
   name: [1.2, "green", ctx => {
     for (const t of within(TOWNS, ctx.lat, ctx.lon, 10)) {
@@ -201,7 +201,7 @@ const MAKERS = {
       const a = any(h, ctx.r), b = any(h, ctx.r), id = "h" + [a[0], b[0]].sort().join("/");
       if (a === b || Math.abs(a[3] - b[3]) < 40 || ctx.st.asked.has(id)) continue;
       const [hi, lo] = a[3] > b[3] ? [a, b] : [b, a];
-      return { id, place: "Hills nearby", q: `Which is higher, ${two(a[0], b[0], ctx.r)}?`, a: hi[0], more: `${hi[3].toLocaleString("en-GB")} metres, against ${lo[3].toLocaleString("en-GB")}.` };
+      return { id, look: hi[0], place: "Hills nearby", q: `Which is higher, ${two(a[0], b[0], ctx.r)}?`, a: hi[0], more: `${hi[3].toLocaleString("en-GB")} metres, against ${lo[3].toLocaleString("en-GB")}.` };
     }
     return null;
   }],
@@ -214,7 +214,7 @@ const MAKERS = {
     const far = s.filter(x => x !== near && miles(ctx.lat, ctx.lon, x[1], x[2]) > dn * 1.8 + 3);
     if (far.length < 2) return null;
     const [b, c] = shuffle(far, ctx.r);
-    return { id: "v" + near[0], place: "Landmarks", q: `Which of these is closest to us? ${three(near[0], b[0], c[0], ctx.r)}?`, a: near[0], more: `It's about ${roundMiles(Math.max(1, dn))} ${dn < 1.5 ? "mile" : "miles"} away${near[3] ? ": " + near[3] : ""}.` };
+    return { id: "v" + near[0], look: near[0], place: "Landmarks", q: `Which of these is closest to us? ${three(near[0], b[0], c[0], ctx.r)}?`, a: near[0], more: `It's about ${roundMiles(Math.max(1, dn))} ${dn < 1.5 ? "mile" : "miles"} away${near[3] ? ": " + near[3] : ""}.` };
   }],
 };
 
@@ -323,7 +323,9 @@ if (typeof document !== "undefined") {
     $("history").hidden = false;
     $("histList").replaceChildren(...history.map(h => {
       const li = document.createElement("li"), q = document.createElement("span"), a = document.createElement("b");
-      q.textContent = h.q; a.textContent = h.a; li.append(q, a); return li;
+      q.textContent = h.q; a.textContent = h.a; li.append(q, a);
+      if (h.look) { const l = document.createElement("a"); l.href = "https://en.wikipedia.org/wiki/Special:Search?search=" + encodeURIComponent(h.look); l.textContent = "Look it up"; l.target = "_blank"; l.rel = "noopener"; li.append(l); }
+      return li;
     }));
   }
   function answerLine(q) {
