@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Car Quiz</title>
+<meta name="description" content="A quiz for the car that asks about the places you're driving past. Press start and put the phone down.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="Car Quiz"><meta property="og:description" content="A hands-free quiz about the places you're driving past.">
+<meta name="theme-color" content="#0062a8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Car Quiz">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15181b);--ink:light-dark(#17191b,#f1f3f4);--line:light-dark(#c3c8cc,#454c52);--sign:#0062a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,Arial,sans-serif;overflow-x:clip}
+body.general{--sign:#00613a}
+main{max-width:760px;margin:auto;padding:16px}
+.sign{background:var(--sign);color:#fff;border-radius:18px;padding:6px;transition:background .6s}
+.in{border:3px solid #fff;border-radius:13px;min-height:min(60vh,470px);padding:20px;display:flex;flex-direction:column}
+#place{font-weight:600;min-height:1.5em}
+h1{font-size:clamp(28px,7.4vw,46px);line-height:1.12;font-weight:800;margin:auto 0;padding:16px 0;text-wrap:balance}
+#extra{margin:0;min-height:3em}
+.bar{height:8px;background:#ffffff40;border-radius:4px;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#ffd200}
+button,select{font:inherit;min-height:52px;border-radius:8px}
+button{border:0;padding:8px 20px;font-weight:800;cursor:pointer;background:var(--ink);color:var(--bg)}
+button.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.go button{flex:1 1 200px}
+label{font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0}
+select{padding:8px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+:focus-visible{outline:4px solid #ffd200;outline-offset:2px}[hidden]{display:none!important}
+small{font-size:15px;display:block;margin-top:24px}a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<section class="sign"><div class="in"><div id="place">Car Quiz</div>
+<h1 id="big" aria-live="polite">Press start, then put the phone down</h1>
+<p id="extra">It asks about places as you drive past them, leaves a gap for shouting, then gives the answer.</p>
+<div class="bar"><i id="bar"></i></div></div></section>
+<div class="go"><button id="gps">Start driving</button><button id="sim" class="alt">Try a pretend drive</button><button id="stop" class="alt" hidden>Stop</button></div>
+<label id="often">How often?<select id="gap"><option value="1.5">Lots of questions</option><option value="3" selected>Every few minutes</option><option value="7">Now and then</option></select></label>
+<small id="note">Keep this page open while you drive. Your location stays on your phone. Place questions cover the UK and Ireland. Anywhere else, it asks general knowledge. Facts come from <a href="https://www.wikidata.org">Wikidata</a>, and some may be wrong.</small>
+</main>
+<script src="questions.js"></script><script src="people.js"></script><script src="quiz.js"></script></body></html>
