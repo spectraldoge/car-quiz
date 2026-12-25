@@ -23,18 +23,18 @@ const IRISH = new Set("Antrim Armagh Carlow Cavan Clare Cork Derry Donegal Down 
 
 // Place-name endings, asked at most once each per trip
 const ENDINGS = [
-  [/by$/i, "-by", "Which people gave us place names ending in -by? Romans, Vikings or Normans?", "The Vikings", "In Old Norse it meant a farm or a village."],
-  [/thorpe$/i, "-thorpe", "Which language gave us place names ending in -thorpe? Old Norse, Latin or French?", "Old Norse", "A thorpe was a small farm or settlement, often an offshoot of a bigger one."],
-  [/(chester|caster|cester)$/i, "-chester", "Place names ending in -chester, -caster or -cester usually mark the site of what? A Roman fort, a market or a church?", "A Roman fort", "It comes from the Latin castra, meaning a camp."],
-  [/^aber/i, "Aber-", "In Welsh and Scottish place names, what does Aber- mean? A river mouth, a hill or a castle?", "A river mouth", "Or the place where two rivers meet."],
-  [/^llan/i, "Llan-", "In Welsh place names, what does Llan- mean? A church or holy enclosure, a lake, or a bridge?", "A church or holy enclosure", "It's usually followed by the name of a saint."],
-  [/^inver/i, "Inver-", "In Scottish place names, what does Inver- mean? The mouth of a river, a valley or a fort?", "The mouth of a river", "It's from the Gaelic inbhir."],
-  [/^kil/i, "Kil-", "In Irish and Scottish place names, what does Kil- usually mean? A church, a hill or a well?", "A church", "From the Gaelic cill, a monk's cell or church."],
-  [/(bury|borough|burgh)$/i, "-bury", "Place names ending in -bury, -borough or -burgh started out as what? A fortified place, a farm or a ford?", "A fortified place", "From the Old English burh."],
-  [/ford$/i, "-ford", "What would you have found at a place whose name ends in -ford? A shallow river crossing, a fort or a farm?", "A shallow river crossing", "Somewhere you could wade, or drive cattle, across."],
-  [/(wick|wich)$/i, "-wick", "Place names ending in -wick or -wich often marked what in Anglo-Saxon times? A trading place or farm, a church or a battle?", "A trading place or farm", "Often a dairy farm, or somewhere salt was made."],
-  [/^pen/i, "Pen-", "In Welsh and Cornish place names, what does Pen- mean? Head or top, river or church?", "Head or top", "Usually the top of a hill."],
-  [/^tre/i, "Tre-", "In Cornish and Welsh place names, what does Tre- mean? A homestead, a tree or a beach?", "A homestead", "There's an old saying: by Tre, Pol and Pen you shall know the Cornishmen."],
+  [/by$/i, "“by”", "Which people gave us place names ending in “by”? Romans, Vikings or Normans?", "The Vikings", "In Old Norse it meant a farm or a village."],
+  [/thorpe$/i, "“thorpe”", "Which language gave us place names ending in “thorpe”? Old Norse, Latin or French?", "Old Norse", "A thorpe was a small farm or settlement, often an offshoot of a bigger one."],
+  [/(chester|caster|cester)$/i, "“chester”", "Place names ending in “chester”, “caster” or “cester” usually mark the site of what? A Roman fort, a market or a church?", "A Roman fort", "It comes from the Latin castra, meaning a camp."],
+  [/^aber/i, "“Aber”", "In Welsh and Scottish place names, what does “Aber” mean? A river mouth, a hill or a castle?", "A river mouth", "Or the place where two rivers meet."],
+  [/^llan/i, "“Llan”", "In Welsh place names, what does “Llan” mean? A church or holy enclosure, a lake, or a bridge?", "A church or holy enclosure", "It's usually followed by the name of a saint."],
+  [/^inver/i, "“Inver”", "In Scottish place names, what does “Inver” mean? The mouth of a river, a valley or a fort?", "The mouth of a river", "It's from the Gaelic inbhir."],
+  [/^kil/i, "“Kil”", "In Irish and Scottish place names, what does “Kil” usually mean? A church, a hill or a well?", "A church", "From the Gaelic cill, a monk's cell or church."],
+  [/(bury|borough|burgh)$/i, "“bury”", "Place names ending in “bury”, “borough” or “burgh” started out as what? A fortified place, a farm or a ford?", "A fortified place", "From the Old English burh."],
+  [/ford$/i, "“ford”", "What would you have found at a place whose name ends in “ford”? A shallow river crossing, a fort or a farm?", "A shallow river crossing", "Somewhere you could wade, or drive cattle, across."],
+  [/(wick|wich)$/i, "“wick”", "Place names ending in “wick” or “wich” often marked what in Anglo-Saxon times? A trading place or farm, a church or a battle?", "A trading place or farm", "Often a dairy farm, or somewhere salt was made."],
+  [/^pen/i, "“Pen”", "In Welsh and Cornish place names, what does “Pen” mean? Head or top, river or church?", "Head or top", "Usually the top of a hill."],
+  [/^tre/i, "“Tre”", "In Cornish and Welsh place names, what does “Tre” mean? A homestead, a tree or a beach?", "A homestead", "There's an old saying: by Tre, Pol and Pen you shall know the Cornishmen."],
 ];
 
 // Spotting games for the car: hands-free, and good with children
@@ -204,7 +204,7 @@ const MAKERS = {
   name: [1.2, "green", ctx => {
     for (const t of within(TOWNS, ctx.lat, ctx.lon, 10)) {
       const e = ENDINGS.find(e => e[0].test(t[0]) && !ctx.st.asked.has("e" + e[1]));
-      if (e) return { id: "e" + e[1], place: t[0], q: `The name ${t[0]} ${e[1].startsWith("-") ? "ends in " + e[1] : "starts with " + e[1]}. ${e[2]}`, a: e[3], more: e[4] };
+      if (e) return { id: "e" + e[1], place: t[0], q: `The name ${t[0]} ${e[0].source.startsWith("^") ? "starts with " + e[1] : "ends in " + e[1]}. ${e[2]}`, a: e[3], more: e[4] };
     }
     return null;
   }],
@@ -288,7 +288,8 @@ function answerLine(q, r = Math.random) {
   if (q.type === "spot") return "Time's up.";
   if (/^(It|They|There|That|The answer)\b/.test(q.a)) return q.a.replace(/[.!]?$/, ".");
   const lead = ["The answer is", "It's", "Answer:"][Math.floor(r() * 3)];
-  return `${lead} ${q.a}${/[.!?]$/.test(q.a) ? "" : "."}`;
+  const a = lead === "Answer:" ? q.a : q.a.replace(/^(A|An|The|About) /, w => w.toLowerCase()); // "It's the poinsettia", not "It's The poinsettia"
+  return `${lead} ${a}${/[.!?]$/.test(a) ? "" : "."}`;
 }
 
 if (typeof document !== "undefined") {
