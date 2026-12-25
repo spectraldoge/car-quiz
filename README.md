@@ -7,14 +7,15 @@ Press start, put the phone in its holder, and it asks a question about every 20 
 - **Knows where you're going.** It works out your direction of travel, prefers places ahead of you, and says when something's coming up on the left or right.
 - **Never repeats on the way home.** It remembers what it's asked on this phone.
 - **Works without signal** once it's been opened, and your location never leaves the phone.
+- **Copes with real phones.** If the screen locks it stops, then carries on from the same sentence. Repeat reads the question again and restarts the thinking time. It ignores rough or jumpy GPS fixes, and says so if the phone has no voice installed.
 - **Settings:** children in the car (easier questions), pace, thinking time, voice and speed, and an experimental option for steering-wheel buttons.
 
 ## Files
 
 - `index.html`: the page
 - `quiz.js`: picks questions and reads them aloud
-- `questions.js`: about 200 handwritten place questions, each checked against Wikipedia, and the pretend drive
-- `trivia.js`: general knowledge, mostly from the Open Trivia Database, read through by hand. This file is CC BY-SA 4.0
+- `questions.js`: 275 handwritten place questions, each checked against Wikipedia, the Christmas round, and the pretend drive
+- `trivia.js`: general knowledge, about 900 from the Open Trivia Database, each read through by hand (and about 1,300 more were cut), plus about 400 written for this. This file is CC BY-SA 4.0
 - `people.js`, `towns.js`, `extra.js`: people by birthplace, towns, rivers, football grounds, hills and landmarks, from Wikidata (CC0)
 - `sw.js`: keeps it working offline
 

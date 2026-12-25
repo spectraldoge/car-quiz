@@ -35,9 +35,10 @@ button.go{background:var(--amber);border-color:var(--amber);color:#111;font-size
 
 <section class="sign" aria-live="polite"><div class="in">
 <div class="top"><span id="place">Car Quiz</span><span id="phase"></span></div>
-<h1 id="big">A quiz about the road you're on</h1>
+<h1 id="big" aria-live="polite">A quiz about the road you're on</h1>
 <p id="extra">Press start and put the phone down. It asks about places as you pass them, leaves a gap for shouting, then reads out the answer.</p>
 <div class="bar"><i id="bar"></i></div>
+<p id="novoice" class="note" hidden>No voice is speaking. Check the volume, or add an English text-to-speech voice in your phone's settings (on iPhone: Accessibility, Spoken Content, Voices).</p>
 </div></section>
 <style>body[data-phase=q] #phase::after{content:"Question"}body[data-phase=a] #phase::after{content:"Answer"}</style>
 
@@ -78,6 +79,7 @@ select{width:100%;padding:8px 12px;border:2px solid var(--line);background:var(-
 <section id="history" hidden><h2>Recent answers</h2><ol id="histList"></ol></section>
 
 <style>
+.note{background:#3a2a00;border-left:4px solid #ffc72c;padding:10px 14px;border-radius:6px;font-size:16px;line-height:1.4}
 footer{color:var(--dim);font-size:14px;margin-top:28px;line-height:1.5}footer a{color:inherit}
 footer p{margin:0 0 8px}
 </style>

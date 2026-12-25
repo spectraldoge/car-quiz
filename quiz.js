@@ -41,7 +41,7 @@ const SPOT_INTRO = ["Spotting game", "Eyes peeled", "First to spot it"];
 
 const SPOTS = PLACES.map(([place, lat, lon, r, q, a, more]) => ({ id: "p" + place + q.slice(0, 24), place, lat, lon, r, q, a, more, kids: true }));
 const BORN = PEOPLE.map(([name, what, year, town, lat, lon, fame]) => ({ id: "b" + name, name, what, year, town, lat, lon, fame }));
-const QUIZ = [...GENERAL.map(g => [g[0], g[1], g[2], 1]), ...TRIVIA];
+const QUIZ = (() => { const seen = new Set(); return [...GENERAL.map(g => [g[0], g[1], g[2], 1]), ...TRIVIA].filter(q => { const k = q[0].slice(0, 110).toLowerCase(); return !seen.has(k) && seen.add(k); }); })();
 
 // How much a candidate should count, given where it is relative to the car's direction of travel
 function aheadWeight(ctx, lat, lon) {
@@ -242,9 +242,11 @@ function pick(lat, lon, st, opts = {}) {
     // Never the same kind twice running; kinds asked in the last few questions are less likely
     const DIST = ["nearer", "far", "way", "pointing"], distRecent = st.recent.slice(-3).some(k => DIST.includes(k));
     // Each kind waits a few questions before it can come up again
-    const GAP = { spot: ctx.kids ? 6 : 12, higher: 6, popguess: 8, name: 5, sight: 4 };
+    const GAP = { spot: ctx.kids ? 6 : 12, higher: 10, popguess: 8, name: 5, sight: 4 };
+    // The plainer kinds wear out faster over a long trip
+    const TIRE = { higher: 5, size: 6, county: 6, nearer: 8 };
     const kinds = Object.entries(MAKERS).filter(([k]) => (st.n || 0) - (st.last[k] ?? -99) >= (GAP[k] || 3) && !(distRecent && DIST.includes(k)))
-      .map(([k, [w, colour, f]]) => [-Math.log(st.rand()) / (w * (k === "spot" && ctx.kids ? 3 : 1) * (st.recent.includes(k) ? .3 : 1) / (1 + (st.count[k] || 0) / 10)), k, colour, f]).sort((a, b) => a[0] - b[0]);
+      .map(([k, [w, colour, f]]) => [-Math.log(st.rand()) / (w * (k === "spot" && ctx.kids ? 3 : 1) * (st.recent.includes(k) ? .3 : 1) / (1 + (st.count[k] || 0) / (TIRE[k] || 10))), k, colour, f]).sort((a, b) => a[0] - b[0]);
     for (const [, k, colour, f] of kinds) { q = f(ctx); if (q) { q = { ...q, type: k, colour }; break; } }
   }
   if (q) { st.local++; st.count[q.type] = (st.count[q.type] || 0) + 1; st.last[q.type] = st.n || 0; } else { q = general(st, ctx.kids); st.local = 0; }
@@ -284,24 +286,45 @@ if (typeof document !== "undefined") {
     return gb.find(v => /premium|enhanced|natural|neural/i.test(v.name)) || gb.find(v => /google|siri|daniel|serena|kate|arthur|martha/i.test(v.name)) || gb[0] || voices.find(v => /^en/i.test(v.lang)) || null;
   }
   if (synth) { loadVoices(); synth.addEventListener?.("voiceschanged", loadVoices); }
-  const chunks = t => t.match(/[^.!?]+[.!?]*["']?\s*/g)?.map(s => s.trim()).filter(Boolean) || [t];
+  // Split only at a full stop followed by a space, and keep short bits together,
+  // so "1.2 million", "J. R. R. Tolkien" and "St. Ives" are spoken in one go
+  const chunks = t => {
+    const out = [];
+    const split = String(t).replace(/(\S*?)([.!?]+["'’”]?)\s+/g, (m, w, p) => p === "." && /^(St|Mr|Mrs|Ms|Dr|Mt|No|[A-Z])$/.test(w) ? m : w + p + "\n");
+    for (const p of split.split("\n")) {
+      if (out.length && out[out.length - 1].length < 25) out[out.length - 1] += " " + p; else if (p.trim()) out.push(p.trim());
+    }
+    return out.length ? out : [String(t)];
+  };
+  let mute = 0; // utterances in a row that never started: the phone may have no voice installed
   function sayOne(t, id) {
     const guess = 700 + t.length * 70 / cfg.rate;
     if (!synth) return wait(guess);
+    if (!voices.length) loadVoices(); // Safari doesn't always say when its voices arrive
     return new Promise(res => {
       const u = new SpeechSynthesisUtterance(t), v = pickVoice();
       u.lang = v?.lang || "en-GB"; if (v) u.voice = v; u.rate = .97 * cfg.rate;
       let started = false, done = false; const end = () => { if (!done) { done = true; res(); } };
       window._u = u; // keep a reference, or some browsers drop it mid-sentence
-      u.onstart = () => started = true; u.onend = end; u.onerror = () => started ? end() : setTimeout(end, guess * fast);
-      setTimeout(() => { if (!started) end(); }, (guess + 2500) * fast);
+      u.onstart = () => { started = true; mute = 0; $("novoice").hidden = true; }; u.onend = end; u.onerror = () => started ? end() : setTimeout(end, guess * fast);
+      setTimeout(() => { if (!started && !paused) { if (++mute >= 3) $("novoice").hidden = false; end(); } }, (guess + 2500) * fast);
       setTimeout(end, guess * 3 * fast);
       synth.speak(u);
     });
   }
+  // Stops early on skip, repeat or stop. If the screen locks mid-sentence, waits, then says that sentence again.
+  let again = false, pauses = 0;
   async function say(t, id = run) {
-    for (const c of chunks(t)) { if (id !== run || skip?.hit) return; await sayOne(c, id); }
+    const cs = chunks(t);
+    for (let i = 0; i < cs.length; i++) {
+      while (paused && id === run) await wait(300);
+      if (id !== run || skip?.hit || again) return;
+      const p = pauses; await sayOne(cs[i], id);
+      if (pauses !== p) i--;
+    }
   }
+  // Say something, starting again from the top whenever Repeat is pressed
+  async function sayAll(t, id) { do { again = false; await say(t, id); } while (again && id === run && !skip?.hit); }
   function hush() { try { synth?.cancel(); } catch (e) {} }
 
   // A soft two-note chime when time's up
@@ -337,26 +360,35 @@ if (typeof document !== "undefined") {
   function answerLine(q) {
     if (/^(True|False)$/.test(q.a)) return `That's ${q.a.toLowerCase()}.`;
     if (q.type === "spot") return "Time's up.";
-    if (/^(It|They|There|That|The answer) /.test(q.a)) return q.a.replace(/[.!]?$/, ".");
+    if (/^(It|They|There|That|The answer)\b/.test(q.a)) return q.a.replace(/[.!]?$/, ".");
     const lead = ["The answer is", "It's", "Answer:"][Math.floor(st.rand() * 3)];
     return `${lead} ${q.a}${/[.!?]$/.test(q.a) ? "" : "."}`;
   }
+  let stage = "";
   async function ask(q, id) {
-    current = q; skip = { hit: false };
+    current = q; skip = { hit: false }; again = false;
     const intro = q.type === "general" ? "" : q.place.replace(/,.*$/, "") + ". ";
     show(q.colour, q.place, q.q, "", "q"); carShow(q.q, q.place);
-    await say(intro + q.q, id); if (id !== run) return;
+    stage = "question"; await sayAll(intro + q.q, id); if (id !== run) return;
     if (!skip.hit) {
-      const t = (q.think || cfg.think) * 1000;
-      const bar = $("bar").animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: t * fast, fill: "forwards" });
-      for (let left = t; left > 0 && !skip.hit && id === run; left -= 250) await wait(250);
+      // Thinking time. It stands still while the screen is locked, and Repeat reads the question again and restarts it.
+      const t = (q.think || cfg.think) * 1000, el = $("bar");
+      const anim = () => el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: t * fast, fill: "forwards" });
+      let bar = anim(); stage = "think";
+      for (let left = t; left > 0 && !skip.hit && id === run;) {
+        if (again) { bar.cancel(); stage = "question"; await sayAll(q.q, id); stage = "think"; bar = anim(); left = t; continue; }
+        if (paused) { bar.pause(); await wait(250); continue; }
+        if (bar.playState === "paused") bar.play();
+        await wait(250); left -= 250;
+      }
       bar.cancel(); if (id !== run) return;
       if (!skip.hit) chime();
     }
     skip.hit = false;
     show(q.colour, q.place, q.a, q.more, "a"); carShow("Answer: " + q.a, q.place);
     if (q.type !== "spot") addHistory(q);
-    await say(answerLine(q) + (q.more ? " " + q.more : ""), id);
+    stage = "answer"; await sayAll(answerLine(q) + (q.more ? " " + q.more : ""), id);
+    stage = "after";
   }
 
   // Optional: let the car's own buttons skip and repeat, and show the question on the car's screen.
@@ -391,7 +423,7 @@ if (typeof document !== "undefined") {
   async function keepAwake() { try { lock = await navigator.wakeLock?.request("screen"); } catch (e) {} }
   // iPhones and many Androids stop speaking when the screen locks or the page is hidden, so pause, and pick up again on return
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { if (!$("stop").hidden) { paused = true; hush(); } }
+    if (document.hidden) { if (!$("stop").hidden) { paused = true; pauses++; hush(); } }
     else if (paused) { paused = false; keepAwake(); }
   });
 
@@ -416,17 +448,27 @@ if (typeof document !== "undefined") {
   }
   $("stop").onclick = () => halt();
   $("skip").onclick = () => { if (skip) skip.hit = true; hush(); };
-  $("repeat").onclick = async () => { if (!current) return; hush(); await wait(150); if (document.body.dataset.phase === "a") say(answerLine(current) + " " + current.more); else say(current.q); };
+  // Repeat: mid-question or mid-answer it starts that again; in thinking time it reads the question and restarts the clock;
+  // between questions it reads the last answer again, and the next question waits for it
+  let after = null;
+  $("repeat").onclick = () => {
+    if (!current) return;
+    if (stage === "after") { hush(); after = say(answerLine(current) + (current.more ? " " + current.more : ""), run); return; }
+    again = true; hush();
+  };
 
   // Direction of travel, from the last couple of fixes at least 80 metres apart
   function motion() {
     if (track.length < 2) return null;
     const a = track[0], b = track[track.length - 1];
     const d = miles(a[0], a[1], b[0], b[1]), hours = (b[2] - a[2]) / 3.6e6;
-    if (d < .05 || hours <= 0) return null;
+    if (d < .05 || hours <= 0 || d / hours > 160) return null; // no faster than a car can go
     return { head: bearing(a[0], a[1], b[0], b[1]), speed: d / hours };
   }
-  function addFix(lat, lon, t) {
+  function addFix(lat, lon, t, acc = 0) {
+    if (acc > 3000) return; // a rough fix from wifi or a phone mast: wait for a better one
+    // A sudden jump (a tunnel, a bad fix): start the track again rather than guess a direction from it
+    if (here && miles(here[0], here[1], lat, lon) > Math.max(2, (t - here[2]) / 3.6e6 * 160)) track = [];
     here = [lat, lon, t];
     track.push(here);
     while (track.length > 2 && (miles(track[1][0], track[1][1], lat, lon) > .05 || t - track[0][2] > 9e4)) track.shift();
@@ -442,6 +484,7 @@ if (typeof document !== "undefined") {
       if (label === "gps") saveAsked(st.asked);
       n++;
       await wait(3500);
+      while (after) { const a = after; await a; if (after === a) after = null; }
       if (cfg.gap && id === run) { show(document.body.dataset.sign, "Car Quiz", "Next question soon", `${n} so far`); await wait(cfg.gap * 1000); }
       if (label === "sim" && w && w[3]) return;
     }
@@ -452,7 +495,7 @@ if (typeof document !== "undefined") {
     show("blue", "Car Quiz", "Off we go", "Finding out where you are…");
     const hello = say("Welcome to Car Quiz. Shout out your answers.", id); keepAwake();
     if (!navigator.geolocation) { await hello; show("white", "Car Quiz", "General knowledge only", "This browser can't tell where you are."); }
-    else watch = navigator.geolocation.watchPosition(e => addFix(e.coords.latitude, e.coords.longitude, Date.now()),
+    else watch = navigator.geolocation.watchPosition(e => addFix(e.coords.latitude, e.coords.longitude, Date.now(), e.coords.accuracy),
       e => { if (e.code === 1 && id === run) halt("Location is off", "Allow location, then press start", "Look in your browser's settings for this site. Without it, there are only general knowledge questions."); },
       { enableHighAccuracy: true, maximumAge: 5000 });
     await hello;
