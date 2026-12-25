@@ -176,7 +176,7 @@ const MAKERS = {
     const b = any(o, ctx.r), c = any(o.filter(x => x !== b), ctx.r);
     return { id: "r" + a[0], place: a[0], q: `Which river runs through ${a[0]}? ${three(a[3], b, c, ctx.r)}?`, a: a[3], more: "" };
   }],
-  spot: [.7, "amber", ctx => {
+  spot: [.4, "amber", ctx => {
     if (!ctx.mv || ctx.mv.speed < 8) return null;
     const left = SPOT_GAMES.filter(x => !ctx.st.asked.has("y" + x));
     if (!left.length) return null;
@@ -235,16 +235,18 @@ function pick(lat, lon, st, opts = {}) {
   if (lat != null && (st.local < 2 || st.rand() < .2)) {
     // Never the same kind twice running; kinds asked in the last few questions are less likely
     const DIST = ["nearer", "far", "way", "pointing"], distRecent = st.recent.slice(-3).some(k => DIST.includes(k));
-    const kinds = Object.entries(MAKERS).filter(([k]) => !st.recent.slice(-2).includes(k) && !(distRecent && DIST.includes(k)))
+    // Each kind waits a few questions before it can come up again
+    const GAP = { spot: ctx.kids ? 6 : 12, higher: 6, popguess: 8, name: 5, sight: 4 };
+    const kinds = Object.entries(MAKERS).filter(([k]) => (st.n || 0) - (st.last[k] ?? -99) >= (GAP[k] || 3) && !(distRecent && DIST.includes(k)))
       .map(([k, [w, colour, f]]) => [-Math.log(st.rand()) / (w * (k === "spot" && ctx.kids ? 3 : 1) * (st.recent.includes(k) ? .3 : 1) / (1 + (st.count[k] || 0) / 10)), k, colour, f]).sort((a, b) => a[0] - b[0]);
     for (const [, k, colour, f] of kinds) { q = f(ctx); if (q) { q = { ...q, type: k, colour }; break; } }
   }
-  if (q) { st.local++; st.count[q.type] = (st.count[q.type] || 0) + 1; } else { q = general(st, ctx.kids); st.local = 0; }
-  st.recent = [...st.recent, q.type].slice(-4);
+  if (q) { st.local++; st.count[q.type] = (st.count[q.type] || 0) + 1; st.last[q.type] = st.n || 0; } else { q = general(st, ctx.kids); st.local = 0; }
+  st.recent = [...st.recent, q.type].slice(-4); st.n = (st.n || 0) + 1;
   st.asked.add(q.id);
   return q;
 }
-const newState = (asked = new Set(), rand = Math.random) => ({ asked, local: 0, recent: [], count: {}, pool: null, rand });
+const newState = (asked = new Set(), rand = Math.random) => ({ asked, local: 0, recent: [], count: {}, last: {}, n: 0, pool: null, rand });
 
 if (typeof document !== "undefined") {
   const $ = id => document.getElementById(id);
