@@ -241,12 +241,17 @@ const MAKERS = {
   }],
 };
 
+// A name worth looking up, for the recent answers list: "Pete Townshend", but not "Seven" or "False"
+function lookFor(a) {
+  if (!/^[A-Z]/.test(a) || /^(True|False|Yes|No|It|They|There|That|About|Neither|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve)\b/.test(a) || a.length > 40) return "";
+  return a.replace(/^(The|A|An) /, "");
+}
 function inSeason(d = new Date()) { return (d.getMonth() === 11 && d.getDate() >= 1) || (d.getMonth() === 0 && d.getDate() <= 6); }
 function general(st, kids) {
   // In December and early January, about one general question in four is from the Christmas round
   if (typeof XMAS !== "undefined" && inSeason() && st.rand() < .25) {
     const left = XMAS.filter(x => (kids ? x[3] : x[3] !== 2) && !st.asked.has("x" + x[0].slice(0, 60)));
-    if (left.length) { const x = any(left, st.rand); return { id: "x" + x[0].slice(0, 60), place: "Christmas round", q: x[0], a: x[1], more: x[2], type: "general", colour: "green" }; }
+    if (left.length) { const x = any(left, st.rand); return { id: "x" + x[0].slice(0, 60), place: "Christmas round", q: x[0], a: x[1], more: x[2], type: "general", colour: "green", look: lookFor(x[1]) }; }
   }
   if (!st.pool || !st.pool.length) {
     // The fourth field: 1 suits children too, 2 is only for children (too easy for a car full of adults)
@@ -256,7 +261,7 @@ function general(st, kids) {
     st.pool = shuffle(g, st.rand);
   }
   const q = QUIZ[st.pool.pop()];
-  return { id: "t" + q[0].slice(0, 110), place: "General knowledge", q: q[0], a: q[1], more: q[2], type: "general", colour: "white" };
+  return { id: "t" + q[0].slice(0, 110), place: "General knowledge", q: q[0], a: q[1], more: q[2], type: "general", colour: "white", look: lookFor(q[1]) };
 }
 
 // Always returns a question. About two in three are about where you are, never the same kind twice running.
@@ -559,6 +564,12 @@ if (typeof document !== "undefined") {
   bind("gap", "gap", 1); bind("think", "think", 1); bind("who", "who"); bind("rate", "rate", 1); bind("voice", "voice"); bind("car", "car", 1);
   $("test").onclick = () => { hush(); say("This is how the questions will sound. Which is the longest river in Britain?", run); };
   $("forget").onclick = () => { try { localStorage.removeItem("asked"); } catch (e) {} $("forget").textContent = "Done: questions can repeat now"; };
+  // Share the link: the phone's share sheet where there is one, or copy it
+  $("share").onclick = async () => {
+    const url = "https://spectraldoge.github.io/car-quiz/", text = "A hands-free quiz about the places you drive past";
+    try { if (navigator.share) { await navigator.share({ title: "Car Quiz", text, url }); return; } } catch (e) { if (e?.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); $("share").textContent = "Link copied"; } catch (e) { $("share").textContent = url; }
+  };
   $("count").textContent = (QUIZ.length + SPOTS.length + BORN.length).toLocaleString("en-GB");
 
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
