@@ -108,6 +108,7 @@ const MAKERS = {
     for (let i = 0; i < 25 && t.length > 1; i++) {
       const a = any(t, ctx.r), b = any(t, ctx.r), k = a[3] / b[3], id = "s" + [a[0], b[0]].sort().join("/");
       if (a === b || k < 1.4 || k > 7 || ctx.st.asked.has(id) || a[0].includes(b[0]) || b[0].includes(a[0])) continue; // not "Bletchley or Bletchley and Fenny Stratford"
+      ctx.st.asked.add("g" + a[0]); ctx.st.asked.add("g" + b[0]); // this gives their populations away, so don't ask for a guess later
       return { id, place: "Around here", q: `Which has more people, ${two(a[0], b[0], ctx.r)}?`, a: a[0], more: `About ${roundPeople(a[3])}, against ${roundPeople(b[3])}.` };
     }
     return null;
@@ -209,7 +210,10 @@ const MAKERS = {
   name: [1.2, "green", ctx => {
     for (const t of within(TOWNS, ctx.lat, ctx.lon, 10)) {
       const e = ENDINGS.find(e => e[0].test(t[0]) && !ctx.st.asked.has("e" + e[1]));
-      if (e) return { id: "e" + e[1], place: t[0], q: `The name ${t[0]} ${e[0].source.startsWith("^") ? "starts with " + e[1] : "ends in " + e[1]}. ${e[2]}`, a: e[3], more: e[4] };
+      if (!e) continue;
+      // Name the ending the town really has: Lancaster ends in "caster", not "chester"
+      const bit = t[0].match(e[0])[0], said = e[0].source.startsWith("^") ? `starts with “${bit[0].toUpperCase() + bit.slice(1).toLowerCase()}”` : `ends in “${bit.toLowerCase()}”`;
+      if (e) return { id: "e" + e[1], place: t[0], q: `The name ${t[0]} ${said}. ${e[2]}`, a: e[3], more: e[4] };
     }
     return null;
   }],
