@@ -81,7 +81,7 @@ const MAKERS = {
     for (const r of [6, 14, 25]) {
       let best = null, s = 0;
       for (const p of BORN) {
-        if (ctx.st.asked.has(p.id) || (ctx.kids && p.fame < 70)) continue;
+        if (ctx.st.asked.has(p.id) || p.fame < (ctx.kids ? 70 : p.year < 1900 ? 60 : 40)) continue; // skip the obscure
         const d = miles(ctx.lat, ctx.lon, p.lat, p.lon);
         if (d > r) continue;
         const v = (.6 + Math.min(p.fame, 130) / 100) * (1.3 - d / r) * aheadWeight(ctx, p.lat, p.lon);
@@ -124,7 +124,7 @@ const MAKERS = {
     const [b, c] = shuffle(far, ctx.r);
     return { id: "c" + near[0], place: "Around here", q: `Which of these is closest to us right now? ${three(near[0], b[0], c[0], ctx.r)}?`, a: near[0], more: `It's about ${roundMiles(Math.max(1, dn))} ${dn < 1.5 ? "mile" : "miles"} away.` };
   }],
-  nearer: [2, "blue", ctx => {
+  nearer: [1.1, "blue", ctx => {
     for (let i = 0; i < 40; i++) {
       const a = any(CITIES, ctx.r), b = any(CITIES, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), y = globe(ctx.lat, ctx.lon, b[1], b[2]), id = "n" + [a[0], b[0]].sort().join("/");
       if (a === b || x < 25 || y / x < 1.12 || y / x > 2.2 || ctx.st.asked.has(id)) continue;
@@ -132,7 +132,7 @@ const MAKERS = {
     }
     return null;
   }],
-  far: [1.3, "blue", ctx => {
+  far: [.7, "blue", ctx => {
     for (let i = 0; i < 30; i++) {
       const a = any(CITIES, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), id = "f" + a[0];
       if (x < 25 || ctx.st.asked.has(id)) continue;
@@ -140,7 +140,7 @@ const MAKERS = {
     }
     return null;
   }],
-  way: [1.3, "blue", ctx => {
+  way: [.8, "blue", ctx => {
     for (let i = 0; i < 30; i++) {
       const a = any(UK_CITIES.concat(CITIES.slice(30, 45)), ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), b = bearing(ctx.lat, ctx.lon, a[1], a[2]);
       const k = Math.round(b / 90) % 4, off = Math.abs(turn(k * 90, b)), id = "w" + a[0] + Math.round(ctx.lat * 2);
@@ -149,7 +149,7 @@ const MAKERS = {
     }
     return null;
   }],
-  pointing: [.6, "blue", ctx => {
+  pointing: [.5, "blue", ctx => {
     if (!ctx.mv || ctx.mv.speed < 15) return null;
     for (let i = 0; i < 20; i++) {
       const a = any(UK_CITIES, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), t = turn(ctx.mv.head, bearing(ctx.lat, ctx.lon, a[1], a[2])), id = "x" + a[0] + Math.round(ctx.lat * 2);
@@ -194,7 +194,7 @@ const MAKERS = {
     }
     return null;
   }],
-  higher: [1, "brown", ctx => {
+  higher: [.7, "brown", ctx => {
     if (typeof HILLS === "undefined") return null;
     const h = within(HILLS, ctx.lat, ctx.lon, 45);
     for (let i = 0; i < 20 && h.length > 1; i++) {
@@ -234,15 +234,17 @@ function pick(lat, lon, st, opts = {}) {
   let q = null;
   if (lat != null && (st.local < 2 || st.rand() < .2)) {
     // Never the same kind twice running; kinds asked in the last few questions are less likely
-    const kinds = Object.entries(MAKERS).filter(([k]) => !st.recent.slice(-2).includes(k))
-      .map(([k, [w, colour, f]]) => [-Math.log(st.rand()) / (w * (k === "spot" && ctx.kids ? 3 : 1) * (st.recent.includes(k) ? .3 : 1)), k, colour, f]).sort((a, b) => a[0] - b[0]);
+    const DIST = ["nearer", "far", "way", "pointing"], distRecent = st.recent.slice(-3).some(k => DIST.includes(k));
+    const kinds = Object.entries(MAKERS).filter(([k]) => !st.recent.slice(-2).includes(k) && !(distRecent && DIST.includes(k)))
+      .map(([k, [w, colour, f]]) => [-Math.log(st.rand()) / (w * (k === "spot" && ctx.kids ? 3 : 1) * (st.recent.includes(k) ? .3 : 1) / (1 + (st.count[k] || 0) / 10)), k, colour, f]).sort((a, b) => a[0] - b[0]);
     for (const [, k, colour, f] of kinds) { q = f(ctx); if (q) { q = { ...q, type: k, colour }; break; } }
   }
-  if (q) { st.local++; st.recent = [...st.recent, q.type].slice(-4); } else { q = general(st, ctx.kids); st.local = 0; }
+  if (q) { st.local++; st.count[q.type] = (st.count[q.type] || 0) + 1; } else { q = general(st, ctx.kids); st.local = 0; }
+  st.recent = [...st.recent, q.type].slice(-4);
   st.asked.add(q.id);
   return q;
 }
-const newState = (asked = new Set(), rand = Math.random) => ({ asked, local: 0, recent: [], pool: null, rand });
+const newState = (asked = new Set(), rand = Math.random) => ({ asked, local: 0, recent: [], count: {}, pool: null, rand });
 
 if (typeof document !== "undefined") {
   const $ = id => document.getElementById(id);
