@@ -205,7 +205,7 @@ const MAKERS = {
     return { id: "k" + a[0], look: a[0], place: a[0], q: `Which ${IRISH.has(a[4]) ? "" : "historic "}county is ${a[0]} in? ${three(a[4], b, c, ctx.r)}?`, a: a[4], more: "" };
   }],
   river: [2, "green", ctx => {
-    const a = within(RIVERS, ctx.lat, ctx.lon, 12).find(x => !ctx.st.asked.has("r" + x[0]));
+    const a = within(RIVERS, ctx.lat, ctx.lon, 12).find(x => !ctx.st.asked.has("r" + x[0]) && !givesAway(x[0], x[3])); // not "Which river runs through Newcastle upon Tyne?"
     if (!a) return null;
     const o = uniq(within(RIVERS, ctx.lat, ctx.lon, 200).map(x => x[3])).filter(x => x !== a[3]).slice(0, 6);
     if (o.length < 2) return null;
@@ -222,7 +222,7 @@ const MAKERS = {
     return { id: "y" + x, place: any(SPOT_INTRO, ctx.r), q: `First to spot ${x} wins. Go!`, a: "Time's up", more: "Did anyone spot it?", think: 30 };
   }],
   ground: [2, "green", ctx => {
-    const a = within(GROUNDS, ctx.lat, ctx.lon, 12, 2).find(x => !ctx.st.asked.has("F" + x[0]));
+    const a = within(GROUNDS, ctx.lat, ctx.lon, 12, 2).find(x => !ctx.st.asked.has("F" + x[0]) && !givesAway(x[1], x[0])); // not "Who plays at the Cardiff City Stadium?"
     return a && { id: "F" + a[0], look: a[1], place: "Football nearby", q: `Which football club plays at ${a[1]}?`, a: a[0], more: "" };
   }],
   name: [1.2, "green", ctx => {
