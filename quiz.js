@@ -35,7 +35,7 @@ const ENDINGS = [
   [/^tre/i, "Tre-", "In Cornish and Welsh place names, what does Tre- mean? A homestead, a tree or a beach?", "A homestead", "There's an old saying: by Tre, Pol and Pen you shall know the Cornishmen."],
 ];
 
-const SPOTS = PLACES.map(([place, lat, lon, r, q, a, more]) => ({ id: "p" + place, place, lat, lon, r, q, a, more, kids: true }));
+const SPOTS = PLACES.map(([place, lat, lon, r, q, a, more]) => ({ id: "p" + place + q.slice(0, 24), place, lat, lon, r, q, a, more, kids: true }));
 const BORN = PEOPLE.map(([name, what, year, town, lat, lon, fame]) => ({ id: "b" + name, name, what, year, town, lat, lon, fame }));
 const QUIZ = [...GENERAL.map(g => [g[0], g[1], g[2], 1]), ...TRIVIA];
 
@@ -109,7 +109,8 @@ const MAKERS = {
     return { id: "g" + a[0], place: a[0], q: `Closest guess wins: roughly how many people live in ${a[0]}?`, a: `About ${roundPeople(a[3])}`, more: "" };
   }],
   closest: [1.5, "green", ctx => {
-    const t = within(TOWNS, ctx.lat, ctx.lon, 30).filter(t => t[5] >= 15);
+    // Skip the town we're actually in: that would be too easy
+    const t = within(TOWNS, ctx.lat, ctx.lon, 30).filter(t => t[5] >= 15 && miles(ctx.lat, ctx.lon, t[1], t[2]) > 2);
     if (t.length < 6) return null;
     const near = t.slice(0, 3).find(x => !ctx.st.asked.has("c" + x[0]));
     if (!near) return null;
@@ -239,7 +240,7 @@ if (typeof document !== "undefined") {
   let run = 0, st, here = null, track = [], watch = null, lock = null, paused = false, skip = null, current = null, history = [];
 
   // Settings, remembered on this phone
-  const DEF = { gap: 0, think: 8, who: "all", rate: 1, voice: "" };
+  const DEF = { gap: 0, think: 8, who: "all", rate: 1, voice: "", car: 0 };
   let cfg = { ...DEF };
   try { cfg = { ...DEF, ...JSON.parse(localStorage.getItem("cfg") || "{}") }; } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem("cfg", JSON.stringify(cfg)); } catch (e) {} };
@@ -319,7 +320,7 @@ if (typeof document !== "undefined") {
   async function ask(q, id) {
     current = q; skip = { hit: false };
     const intro = q.type === "general" ? "" : q.place.replace(/,.*$/, "") + ". ";
-    show(q.colour, q.place, q.q, "", "q");
+    show(q.colour, q.place, q.q, "", "q"); carShow(q.q, q.place);
     await say(intro + q.q, id); if (id !== run) return;
     if (!skip.hit) {
       const t = cfg.think * 1000;
@@ -329,10 +330,39 @@ if (typeof document !== "undefined") {
       if (!skip.hit) chime();
     }
     skip.hit = false;
-    show(q.colour, q.place, q.a, q.more, "a");
+    show(q.colour, q.place, q.a, q.more, "a"); carShow("Answer: " + q.a, q.place);
     addHistory(q);
     await say(answerLine(q) + (q.more ? " " + q.more : ""), id);
   }
+
+  // Optional: let the car's own buttons skip and repeat, and show the question on the car's screen.
+  // This plays silent audio, so it pauses music or podcasts on the same phone.
+  let carAudio = null;
+  function silentWav(sec = 10, rate = 8000) {
+    const n = sec * rate, b = new ArrayBuffer(44 + n), v = new DataView(b), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+  }
+  function carStart() {
+    if (!cfg.car || !("mediaSession" in navigator)) return;
+    try {
+      carAudio = carAudio || Object.assign(new Audio(silentWav()), { loop: true });
+      carAudio.play().catch(() => {});
+      const ms = navigator.mediaSession;
+      ms.setActionHandler("nexttrack", () => $("skip").click());
+      ms.setActionHandler("previoustrack", () => $("repeat").click());
+      ms.setActionHandler("pause", () => { $("stop").click(); });
+      ms.setActionHandler("stop", () => { $("stop").click(); });
+      ms.playbackState = "playing";
+    } catch (e) {}
+  }
+  function carShow(title, artist) {
+    if (!carAudio || !("mediaSession" in navigator)) return;
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: title.slice(0, 120), artist, album: "Car Quiz" }); } catch (e) {}
+  }
+  function carStop() { try { carAudio?.pause(); if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none"; } catch (e) {} }
 
   async function keepAwake() { try { lock = await navigator.wakeLock?.request("screen"); } catch (e) {} }
   // iPhones and many Androids stop speaking when the screen locks or the page is hidden, so pause, and pick up again on return
@@ -348,12 +378,13 @@ if (typeof document !== "undefined") {
     for (const id of ["stop", "repeat", "skip"]) $(id).hidden = false;
     // Unlock audio from the button press
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
+    carStart();
     return ++run;
   }
   function halt(top = "Car Quiz", big = "Stopped", small = "Press start to play again.") {
     run++; hush(); paused = false;
     if (watch != null) navigator.geolocation.clearWatch(watch); watch = null;
-    lock?.release().catch(() => {}); lock = null;
+    lock?.release().catch(() => {}); lock = null; carStop();
     document.body.classList.remove("driving");
     for (const id of ["start", "sim", "settings"]) $(id).hidden = false;
     for (const id of ["stop", "repeat", "skip"]) $(id).hidden = true;
@@ -420,7 +451,7 @@ if (typeof document !== "undefined") {
 
   // Settings
   const bind = (id, key, num) => { const el = $(id); el.value = String(cfg[key]); el.onchange = () => { cfg[key] = num ? +el.value : el.value; saveCfg(); }; };
-  bind("gap", "gap", 1); bind("think", "think", 1); bind("who", "who"); bind("rate", "rate", 1); bind("voice", "voice");
+  bind("gap", "gap", 1); bind("think", "think", 1); bind("who", "who"); bind("rate", "rate", 1); bind("voice", "voice"); bind("car", "car", 1);
   $("test").onclick = () => { hush(); say("This is how the questions will sound. Which is the longest river in Britain?", run); };
   $("forget").onclick = () => { try { localStorage.removeItem("asked"); } catch (e) {} $("forget").textContent = "Done: questions can repeat now"; };
   $("count").textContent = (QUIZ.length + SPOTS.length + BORN.length).toLocaleString("en-GB");
