@@ -40,6 +40,12 @@ const ENDINGS = [
 // Spotting games for the car: hands-free, and good with children
 const SPOT_GAMES = ["a yellow car", "a tractor", "a horse", "a church spire", "a wind turbine", "a caravan", "a motorbike", "a police car", "some cows", "a field of sheep", "a pub sign", "a bridge over the road", "a red lorry", "a lorry with someone's name on the front", "a double-decker bus", "a car towing a trailer", "a horsebox", "a car from another country", "a car the same colour as ours", "a camper van", "bikes on the back of a car", "a convertible with the roof down", "a dog in another car", "a road sign with an animal on it", "a brown tourist sign", "a fire engine", "an ambulance", "a postbox", "a canal or river", "a church tower", "a castle or a ruin", "a number plate with a 7 in it", "a number plate with your initials in it", "a pink car", "a white van", "a petrol station", "a bird of prey hovering", "a level crossing", "a sign for a town beginning with B", "a sign for somewhere more than 100 miles away", "a flag", "a hot air balloon or a plane", "a car with a roof box", "an electric car charging", "a sign with a number bigger than 50"];
 const SPOT_INTRO = ["Spotting game", "Eyes peeled", "First to spot it"];
+// You can't see these in the dark
+const DAY_ONLY = new Set(["a tractor", "a horse", "some cows", "a field of sheep", "a church spire", "a church tower", "a castle or a ruin", "a bird of prey hovering", "a hot air balloon or a plane", "a pink car", "a yellow car", "a red lorry", "a car the same colour as ours", "a dog in another car", "a convertible with the roof down", "a canal or river", "a flag", "a number plate with a 7 in it", "a number plate with your initials in it", "a pub sign", "a postbox"]);
+const SPOT_NIGHT = ["a car with only one headlight working", "a lit-up petrol station", "a plane's flashing lights", "the Moon", "a lorry with lights all along its side", "a lit-up church or castle", "a car with its fog lights on", "a sign lit up in neon", "flashing blue lights", "a lit-up bridge", "a wind turbine's red light", "a street with orange street lights"];
+const SPOT_XMAS = ["a house covered in Christmas lights", "a Christmas tree in a window", "a lit-up blow-up Santa or snowman", "a lorry with Christmas lights"];
+const SPOT_XMAS_DAY = ["a wreath on a front door", "someone wearing a Santa hat", "a reindeer decoration in a garden", "a car with antlers or a red nose"];
+const isDark = (d = new Date()) => { const h = d.getHours() + d.getMinutes() / 60, m = d.getMonth(); const set = [16.2, 17, 18, 19.8, 20.6, 21.3, 21.3, 20.6, 19.5, 18.3, 16.5, 16][m], rise = [8.1, 7.4, 6.4, 6.3, 5.3, 4.7, 4.9, 5.6, 6.5, 7.3, 7.2, 8][m]; return h < rise || h > set + .5; };
 
 const SPOTS = PLACES.map(([place, lat, lon, r, q, a, more]) => ({ id: "p" + place + q.slice(0, 24), place, lat, lon, r, q, a, more, kids: true }));
 const BORN = PEOPLE.map(([name, what, year, town, lat, lon, fame]) => ({ id: "b" + name, name, what, year, town, lat, lon, fame }));
@@ -198,7 +204,9 @@ const MAKERS = {
   }],
   spot: [.4, "amber", ctx => {
     if (!ctx.mv || ctx.mv.speed < 8) return null;
-    const left = SPOT_GAMES.filter(x => !ctx.st.asked.has("y" + x));
+    // What you can actually see: night ones after dark, Christmas ones in December
+    const dark = ctx.dark ?? isDark(), pool = [...(dark ? SPOT_GAMES.filter(x => !DAY_ONLY.has(x)).concat(SPOT_NIGHT) : SPOT_GAMES), ...(inSeason() ? (dark ? SPOT_XMAS : SPOT_XMAS.concat(SPOT_XMAS_DAY)) : [])];
+    const left = pool.filter(x => !ctx.st.asked.has("y" + x));
     if (!left.length) return null;
     const x = any(left, ctx.r);
     return { id: "y" + x, place: any(SPOT_INTRO, ctx.r), q: `First to spot ${x} wins. Go!`, a: "Time's up", more: "Did anyone spot it?", think: 30 };
@@ -266,7 +274,7 @@ function general(st, kids) {
 
 // Always returns a question. About two in three are about where you are, never the same kind twice running.
 function pick(lat, lon, st, opts = {}) {
-  const ctx = { lat, lon, mv: opts.mv || null, st, r: st.rand, kids: !!opts.kids };
+  const ctx = { lat, lon, mv: opts.mv || null, st, r: st.rand, kids: !!opts.kids, dark: opts.dark };
   let q = null;
   if (lat != null && (st.local < 2 || st.rand() < .2)) {
     // Never the same kind twice running; kinds asked in the last few questions are less likely
