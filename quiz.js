@@ -347,9 +347,12 @@ if (typeof document !== "undefined") {
   }
 
   const COLOURS = { brown: "Landmark", green: "Around here", blue: "Right now", white: "General knowledge" };
-  function show(kind, top, big, small = "", phase = "") {
+  // asked: the question, shown small above the answer so a passenger glancing over knows what it was
+  function show(kind, top, big, small = "", phase = "", asked = "") {
     document.body.dataset.sign = kind; document.body.dataset.phase = phase;
     $("place").textContent = top; $("big").textContent = big; $("extra").textContent = small;
+    $("asked").textContent = asked; $("asked").hidden = !asked;
+    $("phase").dataset.n = st?.n ?? "";
   }
   function addHistory(q) {
     history.unshift(q); history = history.slice(0, 30);
@@ -389,7 +392,7 @@ if (typeof document !== "undefined") {
       if (!skip.hit) chime();
     }
     skip.hit = false;
-    show(q.colour, q.place, q.a, q.more, "a"); carShow("Answer: " + q.a, q.place);
+    show(q.colour, q.place, q.a, q.more, "a", q.type === "spot" ? "" : q.q); carShow("Answer: " + q.a, q.place);
     if (q.type !== "spot") addHistory(q);
     stage = "answer"; await sayAll(answerLine(q) + (q.more ? " " + q.more : ""), id);
     stage = "after";
