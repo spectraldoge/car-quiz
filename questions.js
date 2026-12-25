@@ -604,5 +604,15 @@ const XMAS=[
 ["At what time on Christmas Day is the King's Christmas message broadcast?", "Three o'clock", "It's been at 3pm since the first one in 1932.", 0],
 ["Which tall, domed Christmas cake comes from Milan?", "Panettone", "It's made with candied fruit and raisins.", 0],
 ["Which rock star sang Little Drummer Boy with Bing Crosby in 1977?", "David Bowie", "Bing Crosby died a month after they filmed it.", 0],
-["Which club has held a Christmas morning swimming race in the Serpentine in Hyde Park since 1864?", "The Serpentine Swimming Club", "The winner gets the Peter Pan Cup.", 0]
+["Which club has held a Christmas morning swimming race in the Serpentine in Hyde Park since 1864?", "The Serpentine Swimming Club", "The winner gets the Peter Pan Cup.", 0],
+["What's put on top of a Christmas pudding and lit?", "Brandy", "It's supposed to have 13 ingredients, for Jesus and the disciples.", 0],
+["What's mistletoe? A plant, a fungus or a type of holly?", "A plant that grows on trees", "It's a parasite: it takes water from its host.", 0],
+["What are Rudolph's fellow reindeer called? Name one.", "Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner or Blitzen", "They come from an 1823 poem.", 0],
+["Who wrote the poem that starts 'Twas the night before Christmas'?", "Clement Clarke Moore", "Probably. Some think it was Henry Livingston.", 0],
+["Which film features the line 'Keep the change, ya filthy animal'?", "Home Alone", "From a gangster film Kevin watches.", 0],
+["In the film Elf, what's Buddy's favourite food group?", "Sugar", "Candy, candy canes, candy corns and syrup.", 0],
+["What colour is the Grinch?", "Green", "He was created by Dr Seuss.", 0],
+["What are pigs in blankets?", "Sausages wrapped in bacon", "In America that means sausages in pastry.", 0],
+["What's inside a Christmas cracker, traditionally?", "A paper hat, a joke and a small gift", "The snap comes from a thin strip of card with a dab of chemical on it.", 0],
+["Who wrote the Tiny Tim story, A Christmas Carol?", "Charles Dickens", "It came out in 1843.", 1]
 ];
