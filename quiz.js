@@ -63,6 +63,8 @@ function comingUp(ctx, lat, lon) {
   return "";
 }
 
+const KID_JOBS = /singer|actor|actress|footballer|author|writer|presenter|comedian|musician|racing driver|athlete|cricketer|tennis|boxer|novelist|illustrator|swimmer|cyclist|rapper|youtuber|chef|band/i;
+
 // Each maker takes a context and returns a question, or null if it has nothing new here.
 // ctx: {lat, lon, mv: {head, speed} or null, st, r, kids}
 const MAKERS = {
@@ -83,7 +85,8 @@ const MAKERS = {
     for (const r of [6, 14, 25]) {
       let best = null, s = 0;
       for (const p of BORN) {
-        if (ctx.st.asked.has(p.id) || p.fame < (ctx.kids ? 70 : p.year < 1900 ? 60 : 40)) continue; // skip the obscure
+        if (ctx.st.asked.has(p.id) || p.fame < (p.year < 1900 ? 60 : 40)) continue; // skip the obscure
+        if (ctx.kids && !(p.fame >= 150 || (p.fame >= 70 && p.year >= 1900 && KID_JOBS.test(p.what)))) continue; // children know pop stars and footballers, not physicists
         const d = miles(ctx.lat, ctx.lon, p.lat, p.lon);
         if (d > r) continue;
         const v = (.6 + Math.min(p.fame, 130) / 100) * (1.3 - d / r) * aheadWeight(ctx, p.lat, p.lon);
@@ -128,8 +131,9 @@ const MAKERS = {
     return { id: "c" + near[0], place: "Around here", q: `Which of these is closest to us right now? ${three(near[0], b[0], c[0], ctx.r)}?`, a: near[0], more: `It's about ${roundMiles(Math.max(1, dn))} ${dn < 1.5 ? "mile" : "miles"} away.` };
   }],
   nearer: [1.1, "blue", ctx => {
+    const list = ctx.kids ? UK_CITIES : CITIES; // "Vienna or Prague?" is too hard from Lancashire
     for (let i = 0; i < 40; i++) {
-      const a = any(CITIES, ctx.r), b = any(CITIES, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), y = globe(ctx.lat, ctx.lon, b[1], b[2]), id = "n" + [a[0], b[0]].sort().join("/");
+      const a = any(list, ctx.r), b = any(list, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), y = globe(ctx.lat, ctx.lon, b[1], b[2]), id = "n" + [a[0], b[0]].sort().join("/");
       if (a === b || x < 25 || y / x < 1.12 || y / x > 2.2 || ctx.st.asked.has(id)) continue;
       return { id, place: "Right now", q: `Which is closer to us right now, ${two(a[0], b[0], ctx.r)}?`, a: a[0], more: `${roundMiles(x)} miles in a straight line, against ${roundMiles(y)}.` };
     }
@@ -173,6 +177,7 @@ const MAKERS = {
     return { id: "A" + a[0], look: a[0], place: "Right now", q: `Which of these is ahead of us, roughly the way we're going? ${three(a[0], back[0][0][0], back[1][0][0], ctx.r)}?`, a: a[0], more: `It's about ${roundMiles(d)} miles away as the crow flies. The other two are behind us.` };
   }],
   county: [1.2, "green", ctx => {
+    if (ctx.kids) return null; // too dry for children
     const t = within(TOWNS, ctx.lat, ctx.lon, 60).filter(t => t[4]);
     const near = t.slice(0, 12).filter(t => !ctx.st.asked.has("k" + t[0]) && !t[4].includes(t[0]));
     if (!near.length) return null;
