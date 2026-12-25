@@ -162,6 +162,16 @@ const MAKERS = {
     }
     return null;
   }],
+  ahead: [.8, "blue", ctx => {
+    // Which town is in front of us? Decoys are behind or well off to the side, at a similar distance
+    if (!ctx.mv || ctx.mv.speed < 20) return null;
+    const t = within(TOWNS, ctx.lat, ctx.lon, 30).filter(t => t[5] >= 20).map(t => [t, miles(ctx.lat, ctx.lon, t[1], t[2]), Math.abs(turn(ctx.mv.head, bearing(ctx.lat, ctx.lon, t[1], t[2])))]).filter(x => x[1] > 6);
+    const front = t.filter(x => x[2] < 20 && !ctx.st.asked.has("A" + x[0][0]));
+    if (!front.length) return null;
+    const [a, d] = front[0], back = shuffle(t.filter(x => x[2] > 110 && x[1] > d * .5 && x[1] < d * 2), ctx.r);
+    if (back.length < 2) return null;
+    return { id: "A" + a[0], look: a[0], place: "Right now", q: `Which of these is ahead of us, roughly the way we're going? ${three(a[0], back[0][0][0], back[1][0][0], ctx.r)}?`, a: a[0], more: `It's about ${roundMiles(d)} miles away as the crow flies. The other two are behind us.` };
+  }],
   county: [1.2, "green", ctx => {
     const t = within(TOWNS, ctx.lat, ctx.lon, 60).filter(t => t[4]);
     const near = t.slice(0, 12).filter(t => !ctx.st.asked.has("k" + t[0]) && !t[4].includes(t[0]));
@@ -244,7 +254,7 @@ function pick(lat, lon, st, opts = {}) {
   let q = null;
   if (lat != null && (st.local < 2 || st.rand() < .2)) {
     // Never the same kind twice running; kinds asked in the last few questions are less likely
-    const DIST = ["nearer", "far", "way", "pointing"], distRecent = st.recent.slice(-3).some(k => DIST.includes(k));
+    const DIST = ["nearer", "far", "way", "pointing", "ahead"], distRecent = st.recent.slice(-3).some(k => DIST.includes(k));
     // Each kind waits a few questions before it can come up again
     const GAP = { spot: ctx.kids ? 6 : 12, higher: 10, popguess: 8, name: 5, sight: 4 };
     // The plainer kinds wear out faster over a long trip
@@ -259,6 +269,27 @@ function pick(lat, lon, st, opts = {}) {
   return q;
 }
 const newState = (asked = new Set(), rand = Math.random) => ({ asked, local: 0, recent: [], count: {}, last: {}, n: 0, pool: null, rand });
+
+// Speech helpers (no browser needed, so they can be tested)
+// Split only at a full stop followed by a space, and keep short bits together,
+// so "1.2 million", "J. R. R. Tolkien" and "St. Ives" are spoken in one go
+const chunks = t => {
+  const out = [];
+  const split = String(t).replace(/(\S*?)([.!?]+["'’”]?)\s+/g, (m, w, p) => p === "." && /^(St|Mr|Mrs|Ms|Dr|Mt|No|[A-Z])$/.test(w) ? m : w + p + "\n");
+  for (const p of split.split("\n")) {
+    if (out.length && out[out.length - 1].length < 25) out[out.length - 1] += " " + p; else if (p.trim()) out.push(p.trim());
+  }
+  return out.length ? out : [String(t)];
+};
+
+// The answer as it is spoken
+function answerLine(q, r = Math.random) {
+  if (/^(True|False)$/.test(q.a)) return `That's ${q.a.toLowerCase()}.`;
+  if (q.type === "spot") return "Time's up.";
+  if (/^(It|They|There|That|The answer)\b/.test(q.a)) return q.a.replace(/[.!]?$/, ".");
+  const lead = ["The answer is", "It's", "Answer:"][Math.floor(r() * 3)];
+  return `${lead} ${q.a}${/[.!?]$/.test(q.a) ? "" : "."}`;
+}
 
 if (typeof document !== "undefined") {
   const $ = id => document.getElementById(id);
@@ -290,16 +321,6 @@ if (typeof document !== "undefined") {
     return gb.find(v => /premium|enhanced|natural|neural/i.test(v.name)) || gb.find(v => /google|siri|daniel|serena|kate|arthur|martha/i.test(v.name)) || gb[0] || voices.find(v => /^en/i.test(v.lang)) || null;
   }
   if (synth) { loadVoices(); synth.addEventListener?.("voiceschanged", loadVoices); }
-  // Split only at a full stop followed by a space, and keep short bits together,
-  // so "1.2 million", "J. R. R. Tolkien" and "St. Ives" are spoken in one go
-  const chunks = t => {
-    const out = [];
-    const split = String(t).replace(/(\S*?)([.!?]+["'’”]?)\s+/g, (m, w, p) => p === "." && /^(St|Mr|Mrs|Ms|Dr|Mt|No|[A-Z])$/.test(w) ? m : w + p + "\n");
-    for (const p of split.split("\n")) {
-      if (out.length && out[out.length - 1].length < 25) out[out.length - 1] += " " + p; else if (p.trim()) out.push(p.trim());
-    }
-    return out.length ? out : [String(t)];
-  };
   let mute = 0; // utterances in a row that never started: the phone may have no voice installed
   function sayOne(t, id) {
     const guess = 700 + t.length * 70 / cfg.rate;
@@ -364,13 +385,6 @@ if (typeof document !== "undefined") {
       return li;
     }));
   }
-  function answerLine(q) {
-    if (/^(True|False)$/.test(q.a)) return `That's ${q.a.toLowerCase()}.`;
-    if (q.type === "spot") return "Time's up.";
-    if (/^(It|They|There|That|The answer)\b/.test(q.a)) return q.a.replace(/[.!]?$/, ".");
-    const lead = ["The answer is", "It's", "Answer:"][Math.floor(st.rand() * 3)];
-    return `${lead} ${q.a}${/[.!?]$/.test(q.a) ? "" : "."}`;
-  }
   let stage = "";
   async function ask(q, id) {
     current = q; skip = { hit: false }; again = false;
@@ -394,7 +408,7 @@ if (typeof document !== "undefined") {
     skip.hit = false;
     show(q.colour, q.place, q.a, q.more, "a", q.type === "spot" ? "" : q.q); carShow("Answer: " + q.a, q.place);
     if (q.type !== "spot") addHistory(q);
-    stage = "answer"; await sayAll(answerLine(q) + (q.more ? " " + q.more : ""), id);
+    stage = "answer"; await sayAll(answerLine(q, st.rand) + (q.more ? " " + q.more : ""), id);
     stage = "after";
   }
 
@@ -460,7 +474,7 @@ if (typeof document !== "undefined") {
   let after = null;
   $("repeat").onclick = () => {
     if (!current) return;
-    if (stage === "after") { hush(); after = say(answerLine(current) + (current.more ? " " + current.more : ""), run); return; }
+    if (stage === "after") { hush(); after = say(answerLine(current, st.rand) + (current.more ? " " + current.more : ""), run); return; }
     again = true; hush();
   };
 
@@ -537,4 +551,4 @@ if (typeof document !== "undefined") {
 
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
-if (typeof module !== "undefined") module.exports = { pick, newState, miles, QUIZ, SPOTS, BORN, MAKERS };
+if (typeof module !== "undefined") module.exports = { pick, newState, miles, QUIZ, SPOTS, BORN, MAKERS, chunks, answerLine };
