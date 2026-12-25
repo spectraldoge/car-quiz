@@ -568,7 +568,7 @@ const PLACES=[
 ["Fishguard", 51.9982, -4.9804, 6.0, "What happened near Fishguard in 1797, the last time it happened in Britain?", "An invasion", "French troops landed, and surrendered two days later. A local woman, Jemima Nicholas, is said to have captured twelve of them with a pitchfork."],
 ["Cardigan", 52.0842, -4.6579, 5.0, "What was held at Cardigan Castle in 1176, said to be the first of its kind?", "An eisteddfod", "A festival of Welsh poetry and music."],
 ["Lampeter", 52.1202, -4.0821, 5.0, "Lampeter has the oldest what in Wales?", "University", "It was founded as St David's College in 1822."],
-["Laugharne", 51.7694, -4.4631, 5.0, "Which radio play, about a sleepy Welsh seaside town called Llareggub, is said to be based on Laugharne?", "Under Milk Wood", "Dylan Thomas wrote it in his boathouse here. Read Llareggub backwards."],
+["Laugharne", 51.7694, -4.4631, 5.0, "Which radio play, about a sleepy Welsh seaside town called Llareggub, is said to be based on Laugharne?", "Under Milk Wood", "Dylan Thomas worked on it in his boathouse here."],
 ["Bala", 52.8833, -3.6333, 6.0, "Llyn Tegid, at Bala, is the largest natural what in Wales?", "Lake", "It's about four miles long."],
 ["Beddgelert", 53.011, -4.102, 5.0, "Beddgelert is named after a legendary dog. What was its name?", "Gelert", "In the story, Prince Llywelyn killed him by mistake."],
 ["Abergavenny", 51.824, -3.0167, 5.0, "Abergavenny holds one of Britain's biggest festivals of what every September?", "Food", "The Abergavenny Food Festival began in 1999."],
