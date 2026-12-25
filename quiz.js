@@ -349,8 +349,9 @@ if (typeof document !== "undefined") {
       let started = false, done = false; const end = () => { if (!done) { done = true; res(); } };
       window._u = u; // keep a reference, or some browsers drop it mid-sentence
       u.onstart = () => { started = true; mute = 0; $("novoice").hidden = true; }; u.onend = end; u.onerror = () => started ? end() : setTimeout(end, guess * fast);
-      setTimeout(() => { if (!started && !paused) { if (++mute >= 3) $("novoice").hidden = false; end(); } }, (guess + 2500) * fast);
-      setTimeout(end, guess * 3 * fast);
+      // If speech gets stuck (Safari sometimes does), clear the queue, or everything after it waits silently
+      setTimeout(() => { if (!started && !paused && !done) { if (++mute >= 3) $("novoice").hidden = false; hush(); end(); } }, (guess + 2500) * fast);
+      setTimeout(() => { if (!done) { hush(); end(); } }, guess * 3 * fast);
       synth.speak(u);
     });
   }
