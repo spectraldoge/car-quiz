@@ -35,6 +35,10 @@ const ENDINGS = [
   [/^tre/i, "Tre-", "In Cornish and Welsh place names, what does Tre- mean? A homestead, a tree or a beach?", "A homestead", "There's an old saying: by Tre, Pol and Pen you shall know the Cornishmen."],
 ];
 
+// Spotting games for the car: hands-free, and good with children
+const SPOT_GAMES = ["a yellow car", "a tractor", "a horse", "a church spire", "a wind turbine", "a caravan", "a motorbike", "a police car", "some cows", "a field of sheep", "a pub sign", "a bridge over the road", "a red lorry", "a lorry with someone's name on the front", "a double-decker bus", "a car towing a trailer", "a horsebox", "a car from another country", "a car the same colour as ours", "a camper van", "bikes on the back of a car", "a convertible with the roof down", "a dog in another car", "a road sign with an animal on it", "a brown tourist sign", "a fire engine", "an ambulance", "a postbox", "a canal or river", "a church tower", "a castle or a ruin", "a number plate with a 7 in it", "a number plate with your initials in it", "a pink car", "a white van", "a petrol station", "a bird of prey hovering", "a level crossing", "a sign for a town beginning with B", "a sign for somewhere more than 100 miles away", "a flag", "a hot air balloon or a plane", "a car with a roof box", "an electric car charging", "a sign with a number bigger than 50"];
+const SPOT_INTRO = ["Spotting game", "Eyes peeled", "First to spot it"];
+
 const SPOTS = PLACES.map(([place, lat, lon, r, q, a, more]) => ({ id: "p" + place + q.slice(0, 24), place, lat, lon, r, q, a, more, kids: true }));
 const BORN = PEOPLE.map(([name, what, year, town, lat, lon, fame]) => ({ id: "b" + name, name, what, year, town, lat, lon, fame }));
 const QUIZ = [...GENERAL.map(g => [g[0], g[1], g[2], 1]), ...TRIVIA];
@@ -172,6 +176,13 @@ const MAKERS = {
     const b = any(o, ctx.r), c = any(o.filter(x => x !== b), ctx.r);
     return { id: "r" + a[0], place: a[0], q: `Which river runs through ${a[0]}? ${three(a[3], b, c, ctx.r)}?`, a: a[3], more: "" };
   }],
+  spot: [.7, "amber", ctx => {
+    if (!ctx.mv || ctx.mv.speed < 8) return null;
+    const left = SPOT_GAMES.filter(x => !ctx.st.asked.has("y" + x));
+    if (!left.length) return null;
+    const x = any(left, ctx.r);
+    return { id: "y" + x, place: any(SPOT_INTRO, ctx.r), q: `First to spot ${x} wins. Go!`, a: "Time's up", more: "Did anyone spot it?", think: 30 };
+  }],
   ground: [2, "green", ctx => {
     const a = within(GROUNDS, ctx.lat, ctx.lon, 12, 2).find(x => !ctx.st.asked.has("F" + x[0]));
     return a && { id: "F" + a[0], place: "Football nearby", q: `Which football club plays at ${a[1]}?`, a: a[0], more: "" };
@@ -224,7 +235,7 @@ function pick(lat, lon, st, opts = {}) {
   if (lat != null && (st.local < 2 || st.rand() < .2)) {
     // Never the same kind twice running; kinds asked in the last few questions are less likely
     const kinds = Object.entries(MAKERS).filter(([k]) => !st.recent.slice(-2).includes(k))
-      .map(([k, [w, colour, f]]) => [-Math.log(st.rand()) / (w * (st.recent.includes(k) ? .3 : 1)), k, colour, f]).sort((a, b) => a[0] - b[0]);
+      .map(([k, [w, colour, f]]) => [-Math.log(st.rand()) / (w * (k === "spot" && ctx.kids ? 3 : 1) * (st.recent.includes(k) ? .3 : 1)), k, colour, f]).sort((a, b) => a[0] - b[0]);
     for (const [, k, colour, f] of kinds) { q = f(ctx); if (q) { q = { ...q, type: k, colour }; break; } }
   }
   if (q) { st.local++; st.recent = [...st.recent, q.type].slice(-4); } else { q = general(st, ctx.kids); st.local = 0; }
@@ -245,7 +256,7 @@ if (typeof document !== "undefined") {
   try { cfg = { ...DEF, ...JSON.parse(localStorage.getItem("cfg") || "{}") }; } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem("cfg", JSON.stringify(cfg)); } catch (e) {} };
   const loadAsked = () => { try { return new Set(JSON.parse(localStorage.getItem("asked") || "[]").slice(-6000)); } catch (e) { return new Set(); } };
-  const saveAsked = s => { try { localStorage.setItem("asked", JSON.stringify([...s].slice(-6000))); } catch (e) {} };
+  const saveAsked = s => { try { localStorage.setItem("asked", JSON.stringify([...s].filter(k => k[0] !== "y").slice(-6000))); } catch (e) {} }; // spotting games can come back next trip
 
   // Speech. Long text is spoken a sentence at a time, because some browsers cut off long speeches.
   const synth = window.speechSynthesis;
@@ -313,6 +324,7 @@ if (typeof document !== "undefined") {
   }
   function answerLine(q) {
     if (/^(True|False)$/.test(q.a)) return `That's ${q.a.toLowerCase()}.`;
+    if (q.type === "spot") return "Time's up.";
     if (/^(It|They|There|That|The answer) /.test(q.a)) return q.a.replace(/[.!]?$/, ".");
     const lead = ["The answer is", "It's", "Answer:"][Math.floor(st.rand() * 3)];
     return `${lead} ${q.a}${/[.!?]$/.test(q.a) ? "" : "."}`;
@@ -323,7 +335,7 @@ if (typeof document !== "undefined") {
     show(q.colour, q.place, q.q, "", "q"); carShow(q.q, q.place);
     await say(intro + q.q, id); if (id !== run) return;
     if (!skip.hit) {
-      const t = cfg.think * 1000;
+      const t = (q.think || cfg.think) * 1000;
       const bar = $("bar").animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: t * fast, fill: "forwards" });
       for (let left = t; left > 0 && !skip.hit && id === run; left -= 250) await wait(250);
       bar.cancel(); if (id !== run) return;
@@ -331,7 +343,7 @@ if (typeof document !== "undefined") {
     }
     skip.hit = false;
     show(q.colour, q.place, q.a, q.more, "a"); carShow("Answer: " + q.a, q.place);
-    addHistory(q);
+    if (q.type !== "spot") addHistory(q);
     await say(answerLine(q) + (q.more ? " " + q.more : ""), id);
   }
 
