@@ -15,7 +15,7 @@ Press start, put the phone in its holder, and it asks a question about every 20 
 
 - `index.html`: the page
 - `quiz.js`: picks questions and reads them aloud
-- `questions.js`: about 460 handwritten place questions, each checked against Wikipedia, the Christmas round (94 questions, 1 December to 6 January), and the pretend drive
+- `questions.js`: about 590 handwritten place questions, each checked against Wikipedia, the Christmas round (94 questions, 1 December to 6 January), and the pretend drive
 - `trivia.js`: general knowledge, about 900 from the Open Trivia Database, each read through by hand (and about 1,300 more were cut), plus about 400 written for this. This file is CC BY-SA 4.0
 - `people.js`, `towns.js`, `extra.js`: people by birthplace, towns, rivers, football grounds, hills and landmarks, from Wikidata (CC0)
 - `sw.js`: keeps it working offline
