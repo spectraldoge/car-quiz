@@ -19,6 +19,8 @@ const CITIES = [["London",51.507,-.128],["Birmingham",52.48,-1.9],["Manchester",
 ["Paris",48.857,2.35],["Amsterdam",52.37,4.9],["Brussels",50.85,4.35],["Berlin",52.52,13.4],["Madrid",40.42,-3.7],["Barcelona",41.39,2.17],["Rome",41.9,12.5],["Milan",45.46,9.19],["Vienna",48.21,16.37],["Prague",50.08,14.44],["Oslo",59.91,10.75],["Copenhagen",55.68,12.57],["Stockholm",59.33,18.07],["Reykjavik",64.15,-21.94],["Lisbon",38.72,-9.14],["Athens",37.98,23.73],["Istanbul",41.01,28.98],["Moscow",55.76,37.62],["Cairo",30.04,31.24],["New York",40.71,-74.01],["Toronto",43.65,-79.38],["Los Angeles",34.05,-118.24],["Miami",25.76,-80.19],["Rio de Janeiro",-22.91,-43.17],["Cape Town",-33.92,18.42],["Nairobi",-1.29,36.82],["Dubai",25.2,55.27],["Mumbai",19.08,72.88],["Bangkok",13.76,100.5],["Beijing",39.9,116.41],["Tokyo",35.68,139.69],["Sydney",-33.87,151.21],["the North Pole",90,0],["the Eiffel Tower",48.858,2.294]];
 const UK_CITIES = CITIES.slice(0, 30);
 
+const IRISH = new Set("Antrim Armagh Carlow Cavan Clare Cork Derry Donegal Down Dublin Fermanagh Galway Kerry Kildare Kilkenny Laois Leitrim Limerick Longford Louth Mayo Meath Monaghan Offaly Roscommon Sligo Tipperary Tyrone Waterford Westmeath Wexford Wicklow".split(" ").concat("County Londonderry", "Londonderry"));
+
 // Place-name endings, asked at most once each per trip
 const ENDINGS = [
   [/by$/i, "-by", "Which people gave us place names ending in -by? Romans, Vikings or Normans?", "The Vikings", "In Old Norse it meant a farm or a village."],
@@ -90,8 +92,9 @@ const MAKERS = {
       if (best) {
         const ini = best.name.split(/[ -]/).filter(w => /^[A-ZÀ-Þ]/.test(w)).map(w => w[0]).join(" ");
         const an = /^[aeiou]/i.test(best.what) ? "an" : "a";
-        const q = ctx.r() < .5 ? `Which ${best.what} was born in ${best.town} in ${best.year}? Their initials are ${ini}.`
-          : `Born in ${best.town} in ${best.year}: ${an} ${best.what}, with the initials ${ini}. Who is it?`;
+        const at = /^Isle of /.test(best.town) ? "on the " + best.town : /^City of /.test(best.town) ? "in the " + best.town : "in " + best.town;
+        const q = ctx.r() < .5 ? `Which ${best.what} was born ${at} in ${best.year}? Their initials are ${ini}.`
+          : `Born ${at} in ${best.year}: ${an} ${best.what}, with the initials ${ini}. Who is it?`;
         return { id: best.id, place: best.town, q, a: best.name, more: "", look: best.name };
       }
     }
@@ -101,7 +104,7 @@ const MAKERS = {
     const t = within(TOWNS, ctx.lat, ctx.lon, 18).slice(0, 14);
     for (let i = 0; i < 25 && t.length > 1; i++) {
       const a = any(t, ctx.r), b = any(t, ctx.r), k = a[3] / b[3], id = "s" + [a[0], b[0]].sort().join("/");
-      if (a === b || k < 1.4 || k > 7 || ctx.st.asked.has(id)) continue;
+      if (a === b || k < 1.4 || k > 7 || ctx.st.asked.has(id) || a[0].includes(b[0]) || b[0].includes(a[0])) continue; // not "Bletchley or Bletchley and Fenny Stratford"
       return { id, place: "Around here", q: `Which has more people, ${two(a[0], b[0], ctx.r)}?`, a: a[0], more: `About ${roundPeople(a[3])}, against ${roundPeople(b[3])}.` };
     }
     return null;
@@ -163,7 +166,8 @@ const MAKERS = {
     const t = within(TOWNS, ctx.lat, ctx.lon, 60).filter(t => t[4]);
     const near = t.slice(0, 12).filter(t => !ctx.st.asked.has("k" + t[0]) && !t[4].includes(t[0]));
     if (!near.length) return null;
-    const a = any(near, ctx.r), o = uniq(t.map(x => x[4])).filter(c => c !== a[4]).slice(0, 5);
+    // Decoys from the same side of the Irish Sea
+    const a = any(near, ctx.r), o = uniq(t.map(x => x[4])).filter(c => c !== a[4] && IRISH.has(c) === IRISH.has(a[4])).slice(0, 5);
     if (o.length < 2) return null;
     const b = any(o, ctx.r), c = any(o.filter(x => x !== b), ctx.r);
     return { id: "k" + a[0], look: a[0], place: a[0], q: `Which historic county is ${a[0]} in? ${three(a[4], b, c, ctx.r)}?`, a: a[4], more: "" };
