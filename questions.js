@@ -476,7 +476,27 @@ const PLACES=[
 ["Birr", 53.0954, -7.9148, 5.0, "In 1845, the Earl of Rosse built the world's biggest what at Birr Castle?", "Telescope", "It was called the Leviathan, and stayed the biggest for over 70 years."],
 ["Clonakilty", 51.6219, -8.8864, 5.0, "Clonakilty, in County Cork, is famous for which food?", "Black pudding", "Michael Collins was born near the town too."],
 ["Moneygall", 52.88, -7.9563, 5.0, "Which American president had ancestors from Moneygall in County Offaly?", "Barack Obama", "He visited in 2011 and had a pint in the pub."],
-["Wexford", 52.3369, -6.4633, 5.0, "Wexford is famous for a festival of what every autumn?", "Opera", "The Wexford Festival Opera began in 1951."]];
+["Wexford", 52.3369, -6.4633, 5.0, "Wexford is famous for a festival of what every autumn?", "Opera", "The Wexford Festival Opera began in 1951."],
+["Dumbarton", 55.95, -4.5667, 5.0, "Which famous tea clipper, now in Greenwich, was built in Dumbarton in 1869?", "The Cutty Sark", "It was one of the fastest sailing ships of its time."],
+["Peterhead", 57.5091, -1.7832, 5.0, "Peterhead is the busiest port in Britain for landing what?", "Fish", "Especially white fish, like cod and haddock."],
+["Porthcawl", 51.48, -3.69, 5.0, "Porthcawl holds one of the world's biggest festivals for fans of which singer?", "Elvis Presley", "Thousands come dressed as him every September."],
+["Troon", 55.532, -4.65, 5.0, "Which golf championship comes to Royal Troon every few years?", "The Open", "Henrik Stenson won it there in 2016."],
+["Carmarthen", 51.8586, -4.3133, 5.0, "Which wizard from the King Arthur stories is said to have been born in Carmarthen?", "Merlin", "The Welsh name, Caerfyrddin, is sometimes read as Merlin's fort."],
+["Hawick", 55.422, -2.787, 5.0, "Hawick, in the Scottish Borders, is famous for making what?", "Knitwear", "Especially cashmere jumpers."],
+["Montrose", 56.7289, -2.4517, 5.0, "Montrose, in Angus, had Britain's first what, in 1913?", "Military air station", "It's now a heritage centre, said to be haunted."],
+["Holyhead", 53.309, -4.633, 5.0, "Holyhead's ferries mostly sail to which city?", "Dublin", "It's one of the busiest ferry routes across the Irish Sea."],
+["Carnoustie", 56.497, -2.717, 5.0, "Carnoustie is one of the hardest courses in the Open. What's its nickname?", "Carnasty", "Jean van de Velde famously lost there in 1999 after paddling in a burn."],
+["Largs", 55.7926, -4.8679, 5.0, "In 1263, the Battle of Largs was fought against which invaders?", "The Norwegians, or Vikings", "It helped end Norse rule in the west of Scotland."],
+["Stonehaven", 56.964, -2.211, 5.0, "Which famous Scottish snack is said to have been invented at a chip shop in Stonehaven in the 1990s?", "The deep-fried Mars bar", "The chip shop is called the Carron."],
+["Stonehaven", 56.946, -2.197, 5.0, "Which treasures were hidden at Dunnottar Castle, near Stonehaven, from Cromwell's army?", "The Honours of Scotland, the crown jewels", "They were smuggled out past the besiegers."],
+["Monmouth", 51.81, -2.72, 5.0, "Which king was born in Monmouth Castle in 1386, and later won at Agincourt?", "Henry V", "Charles Rolls, of Rolls-Royce, grew up nearby."],
+["Holywell", 53.2771, -3.2236, 4.0, "St Winefride's Well, in Holywell, is one of the Seven Wonders of Wales. What do people go there to do?", "To bathe in the holy water", "It's been a place of pilgrimage for 1,300 years."],
+["Kirkintilloch", 55.938, -4.155, 5.0, "Kirkintilloch is on which Roman wall, further north than Hadrian's?", "The Antonine Wall", "It ran across Scotland from the Forth to the Clyde."],
+["Cumbernauld", 55.945, -3.994, 5.0, "Which 1980 film comedy, about a girl in the school football team, was filmed in Cumbernauld?", "Gregory's Girl", "Bill Forsyth made it."],
+["Fraserburgh", 57.6975, -2.004, 5.0, "Kinnaird Head, in Fraserburgh, has the first what on the Scottish mainland?", "Lighthouse", "It's now the Museum of Scottish Lighthouses."],
+["Newtown", 52.5132, -3.3141, 5.0, "What kind of business did Pryce Pryce-Jones start in Newtown in 1861, a world first?", "Mail order", "He sent Welsh flannel by post, even to Queen Victoria."],
+["Blackwood", 51.67, -3.19, 5.0, "Which rock band, famous for A Design for Life, comes from Blackwood?", "The Manic Street Preachers", "They formed at school there in 1986."],
+["Ardrossan", 55.6432, -4.8097, 4.0, "Ferries from Ardrossan sail to which island?", "Arran", "It's sometimes called Scotland in miniature."]];
 // question, answer, a line more
 const GENERAL=[
 ["Which planet is closest to the sun?", "Mercury", "Venus is hotter, though."],
