@@ -100,7 +100,7 @@ const MAKERS = {
     for (const r of [6, 14, 25]) {
       let best = null, s = 0;
       for (const p of BORN) {
-        if (ctx.st.asked.has(p.id) || p.fame < (p.year < 1900 ? 60 : 40)) continue; // skip the obscure
+        if (ctx.st.asked.has(p.id) || p.fame < (p.year < 1900 ? 60 : 40) || givesAway(p.town, p.name)) continue; // skip the obscure, and Peter Green from Bethnal Green
         if (ctx.kids && !(p.fame >= 150 || (p.fame >= 70 && p.year >= 1900 && KID_JOBS.test(p.what)))) continue; // children know pop stars and footballers, not physicists
         const d = miles(ctx.lat, ctx.lon, p.lat, p.lon);
         if (d > r) continue;
