@@ -1,1 +1,1 @@
-{"name":"Car Quiz","short_name":"Car Quiz","start_url":"./","display":"standalone","background_color":"#0062a8","theme_color":"#0062a8","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
+{"name":"Car Quiz","short_name":"Car Quiz","description":"A hands-free quiz about the places you're driving past.","start_url":"./","display":"standalone","orientation":"any","background_color":"#101418","theme_color":"#101418","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]}

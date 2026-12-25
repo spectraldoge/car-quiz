@@ -445,7 +445,7 @@ if (typeof document !== "undefined") {
   // iPhones and many Androids stop speaking when the screen locks or the page is hidden, so pause, and pick up again on return
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { if (!$("stop").hidden) { paused = true; pauses++; hush(); } }
-    else if (paused) { paused = false; keepAwake(); }
+    else if (paused) { paused = false; keepAwake(); try { synth?.resume(); } catch (e) {} } // Chrome on Android can leave speech stuck in a paused state
   });
 
   function begin(asked) {
