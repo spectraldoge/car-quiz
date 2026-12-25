@@ -503,7 +503,7 @@ if (typeof document !== "undefined") {
     for (const id of ["stop", "repeat", "skip"]) $(id).hidden = true;
     show("blue", top, big, small);
   }
-  $("stop").onclick = () => halt();
+  $("stop").onclick = () => halt("Car Quiz", "Stopped", st?.n ? `${st.n} question${st.n === 1 ? "" : "s"} this trip. Press start to carry on.` : "Press start to play again.");
   $("skip").onclick = () => { if (skip) skip.hit = true; hush(); };
   // Repeat: mid-question or mid-answer it starts that again; in thinking time it reads the question and restarts the clock;
   // between questions it reads the last answer again, and the next question waits for it
