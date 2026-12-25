@@ -1,85 +1,430 @@
-// Car Quiz. The questions are in questions.js, trivia.js, people.js and towns.js.
-const miles=(a,b,c,d)=>{const r=Math.PI/180;return 3958.8*Math.hypot((d-b)*r*Math.cos((a+c)/2*r),(c-a)*r)};
-const R=Math.PI/180;
-const bearing=(a,b,c,d)=>(Math.atan2(Math.sin((d-b)*R)*Math.cos(c*R),Math.cos(a*R)*Math.sin(c*R)-Math.sin(a*R)*Math.cos(c*R)*Math.cos((d-b)*R))/R+360)%360;
-const CITIES=[["London",51.507,-.128],["Birmingham",52.48,-1.9],["Manchester",53.48,-2.24],["Liverpool",53.41,-2.98],["Leeds",53.8,-1.55],["Newcastle",54.98,-1.61],["Bristol",51.45,-2.59],["Cardiff",51.48,-3.18],["Edinburgh",55.95,-3.19],["Glasgow",55.86,-4.25],["Aberdeen",57.15,-2.1],["Inverness",57.48,-4.22],["Norwich",52.63,1.3],["Plymouth",50.37,-4.14],["Brighton",50.82,-.14],["Belfast",54.6,-5.93],["Dublin",53.35,-6.26],["York",53.96,-1.08],["Nottingham",52.95,-1.15],["Southampton",50.9,-1.4],["Land's End",50.066,-5.715],["John o' Groats",58.64,-3.07],
-["Paris",48.857,2.35],["Amsterdam",52.37,4.9],["Brussels",50.85,4.35],["Berlin",52.52,13.4],["Madrid",40.42,-3.7],["Barcelona",41.39,2.17],["Rome",41.9,12.5],["Milan",45.46,9.19],["Vienna",48.21,16.37],["Prague",50.08,14.44],["Oslo",59.91,10.75],["Copenhagen",55.68,12.57],["Stockholm",59.33,18.07],["Reykjavik",64.15,-21.94],["Lisbon",38.72,-9.14],["Athens",37.98,23.73],["Istanbul",41.01,28.98],["Moscow",55.76,37.62],["Cairo",30.04,31.24],["New York",40.71,-74.01],["Toronto",43.65,-79.38],["Los Angeles",34.05,-118.24],["Miami",25.76,-80.19],["Rio de Janeiro",-22.91,-43.17],["Cape Town",-33.92,18.42],["Nairobi",-1.29,36.82],["Dubai",25.2,55.27],["Mumbai",19.08,72.88],["Bangkok",13.76,100.5],["Beijing",39.9,116.41],["Tokyo",35.68,139.69],["Sydney",-33.87,151.21]];
-const any=(a,r)=>a[Math.floor(r()*a.length)];
-const two=(a,b,r)=>r()<.5?`${a} or ${b}`:`${b} or ${a}`;
-const three=(a,b,c,r)=>{const o=[a,b,c].map(v=>[r(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);return `${o[0]}, ${o[1]} or ${o[2]}`};
-const say1000=n=>n>=1e6?(n/1e6).toFixed(1)+" million":n>=1e4?Math.round(n/1e3)+",000":(Math.round(n/100)*100).toLocaleString("en-GB");
-const within=(list,lat,lon,r,at=1)=>list.map(x=>[miles(lat,lon,x[at],x[at+1]),x]).filter(x=>x[0]<=r).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-const uniq=a=>[...new Set(a)];
-// Each maker takes (lat, lon, st, r) and returns a question, or null if it has nothing new for this spot.
-const MAKERS={
-  place:[3,(lat,lon,st)=>{let b=null,s=0;for(const q of SPOTS){if(st.asked.has(q.id))continue;const d=miles(lat,lon,q.lat,q.lon);if(d<=q.r&&1.2-d/q.r>s){s=1.2-d/q.r;b=q}}return b}],
-  person:[4,(lat,lon,st)=>{for(const r of [6,14,25]){let b=null,s=0;for(const q of BORN){if(st.asked.has(q.id))continue;const d=miles(lat,lon,q.lat,q.lon);if(d>r)continue;const v=q.rank*(1.3-d/r);if(v>s){s=v;b=q}}if(b)return b}return null}],
-  size:[2,(lat,lon,st,r)=>{const t=within(TOWNS,lat,lon,18).slice(0,14);for(let i=0;i<25&&t.length>1;i++){const a=any(t,r),b=any(t,r),k=a[3]/b[3],id="s"+[a[0],b[0]].sort().join("/");if(a===b||k<1.4||k>7||st.asked.has(id))continue;
-    return{id,place:"Around here",q:`Which has more people, ${two(a[0],b[0],r)}?`,a:a[0],more:`About ${say1000(a[3])}, against ${say1000(b[3])}.`}}return null}],
-  nearer:[2,(lat,lon,st,r)=>{for(let i=0;i<40;i++){const a=any(CITIES,r),b=any(CITIES,r),x=globe(lat,lon,a[1],a[2]),y=globe(lat,lon,b[1],b[2]),id="n"+[a[0],b[0]].sort().join("/");if(a===b||x<25||y/x<1.12||y/x>2.2||st.asked.has(id))continue;
-    return{id,place:"Right now",q:`Which is closer to us right now, ${two(a[0],b[0],r)}?`,a:a[0],more:`${say5(x)} miles in a straight line, against ${say5(y)}.`}}return null}],
-  far:[1.3,(lat,lon,st,r)=>{for(let i=0;i<30;i++){const a=any(CITIES,r),x=globe(lat,lon,a[1],a[2]),id="f"+a[0];if(x<25||st.asked.has(id))continue;
-    return{id,place:"Right now",q:`How many miles is it from here to ${a[0]}, in a straight line? Closest guess wins.`,a:`${say5(x)} miles`,more:""}}return null}],
-  way:[1.3,(lat,lon,st,r)=>{for(let i=0;i<30;i++){const a=any(CITIES.slice(0,30),r),x=globe(lat,lon,a[1],a[2]),b=bearing(lat,lon,a[1],a[2]),k=Math.round(b/90)%4,off=Math.abs(((b-k*90+540)%360)-180),id="w"+a[0]+Math.round(lat);if(x<15||off>25||st.asked.has(id))continue;
-    return{id,place:"Right now",q:`Is ${a[0]} north, south, east or west of here?`,a:["North","East","South","West"][k],more:`It's ${say5(x)} miles away.`}}return null}],
-  county:[1.2,(lat,lon,st,r)=>{const t=within(TOWNS,lat,lon,60).filter(t=>t[4]),near=t.slice(0,12).filter(t=>!st.asked.has("c"+t[0])&&!t[4].includes(t[0]));if(!near.length)return null;const a=any(near,r),o=uniq(t.map(x=>x[4])).filter(c=>c!==a[4]).slice(0,5);if(o.length<2)return null;const b=any(o,r),c=any(o.filter(x=>x!==b),r);
-    return{id:"c"+a[0],place:a[0],q:`Which historic county is ${a[0]} in? ${three(a[4],b,c,r)}?`,a:a[4],more:""}}],
-  river:[2,(lat,lon,st,r)=>{const a=within(RIVERS,lat,lon,12).find(x=>!st.asked.has("r"+x[0]));if(!a)return null;const o=uniq(within(RIVERS,lat,lon,200).map(x=>x[3])).filter(x=>x!==a[3]).slice(0,6);if(o.length<2)return null;const b=any(o,r),c=any(o.filter(x=>x!==b),r);
-    return{id:"r"+a[0],place:a[0],q:`Which river runs through ${a[0]}? ${three(a[3],b,c,r)}?`,a:a[3],more:""}}],
-  ground:[2,(lat,lon,st)=>{const a=within(GROUNDS,lat,lon,12,2).find(x=>!st.asked.has("g"+x[0]));return a&&{id:"g"+a[0],place:"Football nearby",q:`Which football club plays at ${a[1]}?`,a:a[0],more:""}}]};
-const globe=(a,b,c,d)=>3958.8*2*Math.asin(Math.sqrt(Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2));
-const say5=n=>(n<100?Math.round(n):n<1000?Math.round(n/5)*5:Math.round(n/50)*50).toLocaleString("en-GB");
-function general(st){let g=st.pool;if(!g||!g.length){g=QUIZ.map((q,i)=>i).filter(i=>!st.asked.has("t"+QUIZ[i][0].slice(0,110)));if(!g.length){for(const k of [...st.asked])if(k[0]==="t")st.asked.delete(k);g=QUIZ.map((q,i)=>i)}for(let i=g.length-1;i>0;i--){const j=Math.floor(st.rand()*(i+1));[g[i],g[j]]=[g[j],g[i]]}st.pool=g}
-  const q=QUIZ[g.pop()];return{id:"t"+q[0].slice(0,110),place:"General knowledge",q:q[0],a:q[1],more:q[2],type:"general"}}
-// Always returns a question: about two in three are about where you are, never the same kind twice running.
-function pick(lat,lon,st){
-  let q=null;
-  if(lat!=null&&(st.local<2||st.rand()<.2)){
-    const kinds=Object.entries(MAKERS).filter(([k])=>!st.recent.includes(k)).map(([k,[w,f]])=>[-Math.log(st.rand())/w,k,f]).sort((a,b)=>a[0]-b[0]);
-    for(const [,k,f] of kinds){q=f(lat,lon,st,st.rand);if(q){q={...q,type:k};break}}}
-  if(q){st.local++;st.recent=[...st.recent,q.type].slice(-2)}else{q=general(st);st.local=0}
-  st.asked.add(q.id);return q}
-const QUIZ=[...GENERAL,...TRIVIA];
-const SPOTS=PLACES.map(([place,lat,lon,r,q,a,more])=>({id:"p"+place,place,lat,lon,r,q,a,more}));
-const BORN=PEOPLE.map(([name,what,year,town,lat,lon,fame])=>({id:"b"+name,place:town,lat,lon,rank:.6+Math.min(fame,130)/100,
-  q:`Which ${what} was born in ${town} in ${year}? Their initials are ${name.split(/[ -]/).filter(w=>/^[A-ZÀ-Þ]/.test(w)).map(w=>w[0]).join(" ")}.`,a:name,more:""}));
-if(typeof document!=="undefined"){
-const $=i=>document.getElementById(i),fast=window.QUIZ_FAST||1,wait=ms=>new Promise(r=>setTimeout(r,ms*fast));
-let run=0,st,here=null,watch=null,lock=null;
-// Remembers what's been asked, so the drive home is different
-const load=()=>{try{return new Set(JSON.parse(localStorage.getItem("asked")||"[]").slice(-6000))}catch(e){return new Set}};
-const save=s=>{try{localStorage.setItem("asked",JSON.stringify([...s]))}catch(e){}};
-let voice=null;const synth=window.speechSynthesis;
-function chooseVoice(){const v=synth?.getVoices().filter(v=>/^en[-_]GB/i.test(v.lang))||[];voice=v.find(x=>/premium|enhanced|natural|google/i.test(x.name))||v.find(x=>x.default)||v[0]||null}
-if(synth){chooseVoice();synth.addEventListener?.("voiceschanged",chooseVoice)}
-function say(t){const guess=900+t.length*75;if(!synth)return wait(guess);
-  return new Promise(r=>{const u=new SpeechSynthesisUtterance(t);u.lang="en-GB";if(voice)u.voice=voice;u.rate=.97;let on=false;window._u=u; // kept, or some browsers drop it
-    u.onstart=()=>on=true;u.onend=r;u.onerror=()=>on?r():setTimeout(r,guess*fast);setTimeout(()=>{if(!on)r()},(guess+2500)*fast);setTimeout(r,guess*3*fast);synth.speak(u)})}
-function show(p,b,x="",general=false){$("place").textContent=p;$("big").textContent=b;$("extra").textContent=x;document.body.classList.toggle("general",general)}
-async function ask(q,id){const gen=q.type==="general";
-  show(q.place,q.q,"",gen);await say((gen?"General knowledge. ":q.place+". ")+q.q);if(id!==run)return;
-  const t=7000*fast,bar=$("bar").animate([{width:0},{width:"100%"}],{duration:t});await wait(7000);bar.cancel();if(id!==run)return;
-  show(q.place,q.a,q.more,gen);await say("The answer: "+q.a+". "+q.more)}
-async function keepAwake(){try{lock=await navigator.wakeLock?.request("screen")}catch(e){}}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&watch!=null)keepAwake()});
-function begin(asked){synth?.cancel();here=null;st={asked,local:0,recent:[],pool:null,rand:Math.random};$("gps").hidden=$("sim").hidden=$("often").hidden=true;$("stop").hidden=false;return++run}
-function halt(p="Stopped",b="Press start to play again",x=""){run++;synth?.cancel();if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;lock?.release().catch(()=>{});lock=null;
-  $("gps").hidden=$("sim").hidden=$("often").hidden=false;$("stop").hidden=true;show(p,b,x)}
-$("stop").onclick=()=>halt();
-$("gps").onclick=async()=>{const id=begin(load()),gap=+$("gap").value;
-  show("Car Quiz","Off we go","Finding out where you are");const hello=say("Welcome to Car Quiz. Shout out your answers.");keepAwake();
-  if(!navigator.geolocation)return halt("No location","This browser can't tell where you are");
-  watch=navigator.geolocation.watchPosition(e=>{here=[e.coords.latitude,e.coords.longitude,Date.now()]},
-    e=>{if(e.code===1&&id===run)halt("Location is off","Allow location, then press start","Look in your browser's settings for this site.")},{enableHighAccuracy:true,maximumAge:5000});
-  await hello;for(let i=0;i<20&&!here&&id===run;i++)await wait(500); // up to ten seconds for a first fix
-  while(id===run){const ok=here&&Date.now()-here[2]<3e5; // no fix for five minutes: general knowledge only
-    await ask(pick(ok?here[0]:null,ok?here[1]:null,st),id);if(id!==run)return;save(st.asked);await wait(4000);
-    if(gap){if(id===run)show("Car Quiz","Next question soon");await wait(gap*1000)}}};
-$("sim").onclick=async()=>{const id=begin(new Set);const end=DEMO.at(-1)[2];
-  show("Pretend drive","London to York","The miles are sped up between questions.");await say("Let's pretend to drive from London to York.");
-  for(let m=1;id===run&&m<end;m+=5){const p=DEMO.find(p=>p[2]>=m)||DEMO.at(-1);
-    await ask(pick(p[0],p[1],st),id);if(id!==run)return;await wait(2500);if(id===run)show("Pretend drive","Mile "+Math.round(m+5));await wait(700)}
-  if(id===run){show("Pretend drive","You've arrived in York");await say("You've arrived in York.");if(id===run)halt("Pretend drive","You've arrived in York")}};
-if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+// Car Quiz: a hands-free quiz about the places you're driving past.
+// Question data lives in questions.js (handwritten), trivia.js, people.js, towns.js and extra.js.
+"use strict";
+const R = Math.PI / 180;
+const miles = (a, b, c, d) => 3958.8 * Math.hypot((d - b) * R * Math.cos((a + c) / 2 * R), (c - a) * R);
+const globe = (a, b, c, d) => 3958.8 * 2 * Math.asin(Math.sqrt(Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((d - b) * R / 2) ** 2));
+const bearing = (a, b, c, d) => (Math.atan2(Math.sin((d - b) * R) * Math.cos(c * R), Math.cos(a * R) * Math.sin(c * R) - Math.sin(a * R) * Math.cos(c * R) * Math.cos((d - b) * R)) / R + 360) % 360;
+const turn = (from, to) => ((to - from + 540) % 360) - 180; // negative is to the left
+const any = (a, r) => a[Math.floor(r() * a.length)];
+const shuffle = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const two = (a, b, r) => r() < .5 ? `${a} or ${b}` : `${b} or ${a}`;
+const three = (a, b, c, r) => { const o = shuffle([a, b, c], r); return `${o[0]}, ${o[1]} or ${o[2]}`; };
+const uniq = a => [...new Set(a)];
+const roundPeople = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + " million" : n >= 1e4 ? Math.round(n / 1e3) + ",000" : (Math.round(n / 100) * 100).toLocaleString("en-GB");
+const roundMiles = n => (n < 100 ? Math.round(n) : n < 1000 ? Math.round(n / 5) * 5 : Math.round(n / 50) * 50).toLocaleString("en-GB");
+const within = (list, lat, lon, r, at = 1) => list.map(x => [miles(lat, lon, x[at], x[at + 1]), x]).filter(x => x[0] <= r).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+const CITIES = [["London",51.507,-.128],["Birmingham",52.48,-1.9],["Manchester",53.48,-2.24],["Liverpool",53.41,-2.98],["Leeds",53.8,-1.55],["Newcastle",54.98,-1.61],["Bristol",51.45,-2.59],["Cardiff",51.48,-3.18],["Edinburgh",55.95,-3.19],["Glasgow",55.86,-4.25],["Aberdeen",57.15,-2.1],["Inverness",57.48,-4.22],["Norwich",52.63,1.3],["Plymouth",50.37,-4.14],["Brighton",50.82,-.14],["Belfast",54.6,-5.93],["Dublin",53.35,-6.26],["York",53.96,-1.08],["Nottingham",52.95,-1.15],["Southampton",50.9,-1.4],["Land's End",50.066,-5.715],["John o' Groats",58.64,-3.07],["Sheffield",53.38,-1.47],["Swansea",51.62,-3.94],["Hull",53.74,-.33],["Oxford",51.75,-1.26],["Cambridge",52.2,.12],["Blackpool",53.82,-3.05],["Dover",51.13,1.31],["Holyhead",53.31,-4.63],
+["Paris",48.857,2.35],["Amsterdam",52.37,4.9],["Brussels",50.85,4.35],["Berlin",52.52,13.4],["Madrid",40.42,-3.7],["Barcelona",41.39,2.17],["Rome",41.9,12.5],["Milan",45.46,9.19],["Vienna",48.21,16.37],["Prague",50.08,14.44],["Oslo",59.91,10.75],["Copenhagen",55.68,12.57],["Stockholm",59.33,18.07],["Reykjavik",64.15,-21.94],["Lisbon",38.72,-9.14],["Athens",37.98,23.73],["Istanbul",41.01,28.98],["Moscow",55.76,37.62],["Cairo",30.04,31.24],["New York",40.71,-74.01],["Toronto",43.65,-79.38],["Los Angeles",34.05,-118.24],["Miami",25.76,-80.19],["Rio de Janeiro",-22.91,-43.17],["Cape Town",-33.92,18.42],["Nairobi",-1.29,36.82],["Dubai",25.2,55.27],["Mumbai",19.08,72.88],["Bangkok",13.76,100.5],["Beijing",39.9,116.41],["Tokyo",35.68,139.69],["Sydney",-33.87,151.21],["the North Pole",90,0],["the Eiffel Tower",48.858,2.294]];
+const UK_CITIES = CITIES.slice(0, 30);
+
+// Place-name endings, asked at most once each per trip
+const ENDINGS = [
+  [/by$/i, "-by", "Which people gave us place names ending in -by? Romans, Vikings or Normans?", "The Vikings", "In Old Norse it meant a farm or a village."],
+  [/thorpe$/i, "-thorpe", "Which language gave us place names ending in -thorpe? Old Norse, Latin or French?", "Old Norse", "A thorpe was a small farm or settlement, often an offshoot of a bigger one."],
+  [/(chester|caster|cester)$/i, "-chester", "Place names ending in -chester, -caster or -cester usually mark the site of what? A Roman fort, a market or a church?", "A Roman fort", "It comes from the Latin castra, meaning a camp."],
+  [/^aber/i, "Aber-", "In Welsh and Scottish place names, what does Aber- mean? A river mouth, a hill or a castle?", "A river mouth", "Or the place where two rivers meet."],
+  [/^llan/i, "Llan-", "In Welsh place names, what does Llan- mean? A church or holy enclosure, a lake, or a bridge?", "A church or holy enclosure", "It's usually followed by the name of a saint."],
+  [/^inver/i, "Inver-", "In Scottish place names, what does Inver- mean? The mouth of a river, a valley or a fort?", "The mouth of a river", "It's from the Gaelic inbhir."],
+  [/^kil/i, "Kil-", "In Irish and Scottish place names, what does Kil- usually mean? A church, a hill or a well?", "A church", "From the Gaelic cill, a monk's cell or church."],
+  [/(bury|borough|burgh)$/i, "-bury", "Place names ending in -bury, -borough or -burgh started out as what? A fortified place, a farm or a ford?", "A fortified place", "From the Old English burh."],
+  [/ford$/i, "-ford", "What would you have found at a place whose name ends in -ford? A shallow river crossing, a fort or a farm?", "A shallow river crossing", "Somewhere you could wade, or drive cattle, across."],
+  [/(wick|wich)$/i, "-wick", "Place names ending in -wick or -wich often marked what in Anglo-Saxon times? A trading place or farm, a church or a battle?", "A trading place or farm", "Often a dairy farm, or somewhere salt was made."],
+  [/^pen/i, "Pen-", "In Welsh and Cornish place names, what does Pen- mean? Head or top, river or church?", "Head or top", "Usually the top of a hill."],
+  [/^tre/i, "Tre-", "In Cornish and Welsh place names, what does Tre- mean? A homestead, a tree or a beach?", "A homestead", "There's an old saying: by Tre, Pol and Pen you shall know the Cornishmen."],
+];
+
+const SPOTS = PLACES.map(([place, lat, lon, r, q, a, more]) => ({ id: "p" + place, place, lat, lon, r, q, a, more, kids: true }));
+const BORN = PEOPLE.map(([name, what, year, town, lat, lon, fame]) => ({ id: "b" + name, name, what, year, town, lat, lon, fame }));
+const QUIZ = [...GENERAL.map(g => [g[0], g[1], g[2], 1]), ...TRIVIA];
+
+// How much a candidate should count, given where it is relative to the car's direction of travel
+function aheadWeight(ctx, lat, lon) {
+  if (!ctx.mv) return 1;
+  const d = miles(ctx.lat, ctx.lon, lat, lon);
+  if (d < 1.5) return 1.1;
+  const t = Math.abs(turn(ctx.mv.head, bearing(ctx.lat, ctx.lon, lat, lon)));
+  return t < 50 ? 1.4 : t < 100 ? 1 : .35;
 }
-if(typeof module!=="undefined")module.exports={pick,miles,QUIZ,SPOTS,BORN};
+function comingUp(ctx, lat, lon) {
+  if (!ctx.mv) return "";
+  const d = miles(ctx.lat, ctx.lon, lat, lon);
+  if (d < 1.5) return "";
+  const t = turn(ctx.mv.head, bearing(ctx.lat, ctx.lon, lat, lon));
+  if (Math.abs(t) < 25) return "Coming up ahead";
+  if (Math.abs(t) < 110) return t < 0 ? "Off to the left" : "Off to the right";
+  return "";
+}
+
+// Each maker takes a context and returns a question, or null if it has nothing new here.
+// ctx: {lat, lon, mv: {head, speed} or null, st, r, kids}
+const MAKERS = {
+  place: [3, "brown", ctx => {
+    let best = null, s = 0;
+    for (const q of SPOTS) {
+      if (ctx.st.asked.has(q.id)) continue;
+      const d = miles(ctx.lat, ctx.lon, q.lat, q.lon);
+      if (d > q.r) continue;
+      const v = (1.2 - d / q.r) * aheadWeight(ctx, q.lat, q.lon);
+      if (v > s) { s = v; best = q; }
+    }
+    if (!best) return null;
+    const cu = comingUp(ctx, best.lat, best.lon);
+    return { ...best, place: cu ? `${best.place}, ${cu.toLowerCase()}` : best.place };
+  }],
+  person: [4, "green", ctx => {
+    for (const r of [6, 14, 25]) {
+      let best = null, s = 0;
+      for (const p of BORN) {
+        if (ctx.st.asked.has(p.id) || (ctx.kids && p.fame < 70)) continue;
+        const d = miles(ctx.lat, ctx.lon, p.lat, p.lon);
+        if (d > r) continue;
+        const v = (.6 + Math.min(p.fame, 130) / 100) * (1.3 - d / r) * aheadWeight(ctx, p.lat, p.lon);
+        if (v > s) { s = v; best = p; }
+      }
+      if (best) {
+        const ini = best.name.split(/[ -]/).filter(w => /^[A-ZÀ-Þ]/.test(w)).map(w => w[0]).join(" ");
+        const an = /^[aeiou]/i.test(best.what) ? "an" : "a";
+        const q = ctx.r() < .5 ? `Which ${best.what} was born in ${best.town} in ${best.year}? Their initials are ${ini}.`
+          : `Born in ${best.town} in ${best.year}: ${an} ${best.what}, with the initials ${ini}. Who is it?`;
+        return { id: best.id, place: best.town, q, a: best.name, more: "" };
+      }
+    }
+    return null;
+  }],
+  size: [2, "green", ctx => {
+    const t = within(TOWNS, ctx.lat, ctx.lon, 18).slice(0, 14);
+    for (let i = 0; i < 25 && t.length > 1; i++) {
+      const a = any(t, ctx.r), b = any(t, ctx.r), k = a[3] / b[3], id = "s" + [a[0], b[0]].sort().join("/");
+      if (a === b || k < 1.4 || k > 7 || ctx.st.asked.has(id)) continue;
+      return { id, place: "Around here", q: `Which has more people, ${two(a[0], b[0], ctx.r)}?`, a: a[0], more: `About ${roundPeople(a[3])}, against ${roundPeople(b[3])}.` };
+    }
+    return null;
+  }],
+  popguess: [1, "green", ctx => {
+    const t = within(TOWNS, ctx.lat, ctx.lon, 12).filter(t => t[3] >= 40000 && !ctx.st.asked.has("g" + t[0]));
+    if (!t.length || ctx.kids) return null;
+    const a = t[0];
+    return { id: "g" + a[0], place: a[0], q: `Closest guess wins: roughly how many people live in ${a[0]}?`, a: `About ${roundPeople(a[3])}`, more: "" };
+  }],
+  closest: [1.5, "green", ctx => {
+    const t = within(TOWNS, ctx.lat, ctx.lon, 30).filter(t => t[5] >= 15);
+    if (t.length < 6) return null;
+    const near = t.slice(0, 3).find(x => !ctx.st.asked.has("c" + x[0]));
+    if (!near) return null;
+    const dn = miles(ctx.lat, ctx.lon, near[1], near[2]);
+    const far = t.filter(x => miles(ctx.lat, ctx.lon, x[1], x[2]) > dn * 1.8 + 4);
+    if (far.length < 2) return null;
+    const [b, c] = shuffle(far, ctx.r);
+    return { id: "c" + near[0], place: "Around here", q: `Which of these is closest to us right now? ${three(near[0], b[0], c[0], ctx.r)}?`, a: near[0], more: `It's about ${roundMiles(Math.max(1, dn))} ${dn < 1.5 ? "mile" : "miles"} away.` };
+  }],
+  nearer: [2, "blue", ctx => {
+    for (let i = 0; i < 40; i++) {
+      const a = any(CITIES, ctx.r), b = any(CITIES, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), y = globe(ctx.lat, ctx.lon, b[1], b[2]), id = "n" + [a[0], b[0]].sort().join("/");
+      if (a === b || x < 25 || y / x < 1.12 || y / x > 2.2 || ctx.st.asked.has(id)) continue;
+      return { id, place: "Right now", q: `Which is closer to us right now, ${two(a[0], b[0], ctx.r)}?`, a: a[0], more: `${roundMiles(x)} miles in a straight line, against ${roundMiles(y)}.` };
+    }
+    return null;
+  }],
+  far: [1.3, "blue", ctx => {
+    for (let i = 0; i < 30; i++) {
+      const a = any(CITIES, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), id = "f" + a[0];
+      if (x < 25 || ctx.st.asked.has(id)) continue;
+      return { id, place: "Right now", q: `Closest guess wins: how many miles is it from here to ${a[0]}, in a straight line?`, a: `${roundMiles(x)} miles`, more: "" };
+    }
+    return null;
+  }],
+  way: [1.3, "blue", ctx => {
+    for (let i = 0; i < 30; i++) {
+      const a = any(UK_CITIES.concat(CITIES.slice(30, 45)), ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), b = bearing(ctx.lat, ctx.lon, a[1], a[2]);
+      const k = Math.round(b / 90) % 4, off = Math.abs(turn(k * 90, b)), id = "w" + a[0] + Math.round(ctx.lat * 2);
+      if (x < 15 || off > 25 || ctx.st.asked.has(id)) continue;
+      return { id, place: "Right now", q: `Is ${a[0]} north, south, east or west of here?`, a: ["North", "East", "South", "West"][k], more: `It's ${roundMiles(x)} miles away.` };
+    }
+    return null;
+  }],
+  pointing: [.6, "blue", ctx => {
+    if (!ctx.mv || ctx.mv.speed < 15) return null;
+    for (let i = 0; i < 20; i++) {
+      const a = any(UK_CITIES, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), t = turn(ctx.mv.head, bearing(ctx.lat, ctx.lon, a[1], a[2])), id = "x" + a[0] + Math.round(ctx.lat * 2);
+      if (x < 20 || ctx.st.asked.has(id)) continue;
+      const side = Math.abs(t) < 35 ? "Straight ahead" : Math.abs(t) > 145 ? "Behind us" : t < 0 ? "To our left" : "To our right";
+      return { id, place: "Right now", q: `Without looking: is ${a[0]} straight ahead, behind us, to our left or to our right?`, a: side, more: `It's ${roundMiles(x)} miles away.` };
+    }
+    return null;
+  }],
+  county: [1.2, "green", ctx => {
+    const t = within(TOWNS, ctx.lat, ctx.lon, 60).filter(t => t[4]);
+    const near = t.slice(0, 12).filter(t => !ctx.st.asked.has("k" + t[0]) && !t[4].includes(t[0]));
+    if (!near.length) return null;
+    const a = any(near, ctx.r), o = uniq(t.map(x => x[4])).filter(c => c !== a[4]).slice(0, 5);
+    if (o.length < 2) return null;
+    const b = any(o, ctx.r), c = any(o.filter(x => x !== b), ctx.r);
+    return { id: "k" + a[0], place: a[0], q: `Which historic county is ${a[0]} in? ${three(a[4], b, c, ctx.r)}?`, a: a[4], more: "" };
+  }],
+  river: [2, "green", ctx => {
+    const a = within(RIVERS, ctx.lat, ctx.lon, 12).find(x => !ctx.st.asked.has("r" + x[0]));
+    if (!a) return null;
+    const o = uniq(within(RIVERS, ctx.lat, ctx.lon, 200).map(x => x[3])).filter(x => x !== a[3]).slice(0, 6);
+    if (o.length < 2) return null;
+    const b = any(o, ctx.r), c = any(o.filter(x => x !== b), ctx.r);
+    return { id: "r" + a[0], place: a[0], q: `Which river runs through ${a[0]}? ${three(a[3], b, c, ctx.r)}?`, a: a[3], more: "" };
+  }],
+  ground: [2, "green", ctx => {
+    const a = within(GROUNDS, ctx.lat, ctx.lon, 12, 2).find(x => !ctx.st.asked.has("F" + x[0]));
+    return a && { id: "F" + a[0], place: "Football nearby", q: `Which football club plays at ${a[1]}?`, a: a[0], more: "" };
+  }],
+  name: [1.2, "green", ctx => {
+    for (const t of within(TOWNS, ctx.lat, ctx.lon, 10)) {
+      const e = ENDINGS.find(e => e[0].test(t[0]) && !ctx.st.asked.has("e" + e[1]));
+      if (e) return { id: "e" + e[1], place: t[0], q: `The name ${t[0]} ${e[1].startsWith("-") ? "ends in " + e[1] : "starts with " + e[1]}. ${e[2]}`, a: e[3], more: e[4] };
+    }
+    return null;
+  }],
+  higher: [1, "brown", ctx => {
+    if (typeof HILLS === "undefined") return null;
+    const h = within(HILLS, ctx.lat, ctx.lon, 45);
+    for (let i = 0; i < 20 && h.length > 1; i++) {
+      const a = any(h, ctx.r), b = any(h, ctx.r), id = "h" + [a[0], b[0]].sort().join("/");
+      if (a === b || Math.abs(a[3] - b[3]) < 40 || ctx.st.asked.has(id)) continue;
+      const [hi, lo] = a[3] > b[3] ? [a, b] : [b, a];
+      return { id, place: "Hills nearby", q: `Which is higher, ${two(a[0], b[0], ctx.r)}?`, a: hi[0], more: `${hi[3].toLocaleString("en-GB")} metres, against ${lo[3].toLocaleString("en-GB")}.` };
+    }
+    return null;
+  }],
+  sight: [1.5, "brown", ctx => {
+    if (typeof SIGHTS === "undefined") return null;
+    const s = within(SIGHTS, ctx.lat, ctx.lon, 25);
+    const near = s.slice(0, 2).find(x => !ctx.st.asked.has("v" + x[0]));
+    if (!near || s.length < 4) return null;
+    const dn = miles(ctx.lat, ctx.lon, near[1], near[2]);
+    const far = s.filter(x => x !== near && miles(ctx.lat, ctx.lon, x[1], x[2]) > dn * 1.8 + 3);
+    if (far.length < 2) return null;
+    const [b, c] = shuffle(far, ctx.r);
+    return { id: "v" + near[0], place: "Landmarks", q: `Which of these is closest to us? ${three(near[0], b[0], c[0], ctx.r)}?`, a: near[0], more: `It's about ${roundMiles(Math.max(1, dn))} ${dn < 1.5 ? "mile" : "miles"} away${near[3] ? ": " + near[3] : ""}.` };
+  }],
+};
+
+function general(st, kids) {
+  if (!st.pool || !st.pool.length) {
+    let g = QUIZ.map((q, i) => i).filter(i => (!kids || QUIZ[i][3]) && !st.asked.has("t" + QUIZ[i][0].slice(0, 110)));
+    if (g.length < 20) { for (const k of [...st.asked]) if (k[0] === "t") st.asked.delete(k); g = QUIZ.map((q, i) => i).filter(i => !kids || QUIZ[i][3]); }
+    st.pool = shuffle(g, st.rand);
+  }
+  const q = QUIZ[st.pool.pop()];
+  return { id: "t" + q[0].slice(0, 110), place: "General knowledge", q: q[0], a: q[1], more: q[2], type: "general", colour: "white" };
+}
+
+// Always returns a question. About two in three are about where you are, never the same kind twice running.
+function pick(lat, lon, st, opts = {}) {
+  const ctx = { lat, lon, mv: opts.mv || null, st, r: st.rand, kids: !!opts.kids };
+  let q = null;
+  if (lat != null && (st.local < 2 || st.rand() < .2)) {
+    // Never the same kind twice running; kinds asked in the last few questions are less likely
+    const kinds = Object.entries(MAKERS).filter(([k]) => !st.recent.slice(-2).includes(k))
+      .map(([k, [w, colour, f]]) => [-Math.log(st.rand()) / (w * (st.recent.includes(k) ? .3 : 1)), k, colour, f]).sort((a, b) => a[0] - b[0]);
+    for (const [, k, colour, f] of kinds) { q = f(ctx); if (q) { q = { ...q, type: k, colour }; break; } }
+  }
+  if (q) { st.local++; st.recent = [...st.recent, q.type].slice(-4); } else { q = general(st, ctx.kids); st.local = 0; }
+  st.asked.add(q.id);
+  return q;
+}
+const newState = (asked = new Set(), rand = Math.random) => ({ asked, local: 0, recent: [], pool: null, rand });
+
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id);
+  const fast = window.QUIZ_FAST || 1;
+  const wait = ms => new Promise(r => setTimeout(r, ms * fast));
+  let run = 0, st, here = null, track = [], watch = null, lock = null, paused = false, skip = null, current = null, history = [];
+
+  // Settings, remembered on this phone
+  const DEF = { gap: 0, think: 8, who: "all", rate: 1, voice: "" };
+  let cfg = { ...DEF };
+  try { cfg = { ...DEF, ...JSON.parse(localStorage.getItem("cfg") || "{}") }; } catch (e) {}
+  const saveCfg = () => { try { localStorage.setItem("cfg", JSON.stringify(cfg)); } catch (e) {} };
+  const loadAsked = () => { try { return new Set(JSON.parse(localStorage.getItem("asked") || "[]").slice(-6000)); } catch (e) { return new Set(); } };
+  const saveAsked = s => { try { localStorage.setItem("asked", JSON.stringify([...s].slice(-6000))); } catch (e) {} };
+
+  // Speech. Long text is spoken a sentence at a time, because some browsers cut off long speeches.
+  const synth = window.speechSynthesis;
+  let voices = [];
+  function loadVoices() {
+    voices = (synth?.getVoices() || []).filter(v => /^en/i.test(v.lang));
+    const sel = $("voice"); if (!sel) return;
+    const best = pickVoice();
+    sel.replaceChildren(...[["", "Best available" + (best ? ` (${best.name})` : "")], ...voices.sort((a, b) => (b.lang === "en-GB") - (a.lang === "en-GB")).map(v => [v.name, `${v.name} (${v.lang})`])].map(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; return o; }));
+    sel.value = voices.some(v => v.name === cfg.voice) ? cfg.voice : "";
+  }
+  function pickVoice() {
+    if (cfg.voice) { const v = voices.find(v => v.name === cfg.voice); if (v) return v; }
+    const gb = voices.filter(v => /^en[-_]GB/i.test(v.lang));
+    return gb.find(v => /premium|enhanced|natural|neural/i.test(v.name)) || gb.find(v => /google|siri|daniel|serena|kate|arthur|martha/i.test(v.name)) || gb[0] || voices.find(v => /^en/i.test(v.lang)) || null;
+  }
+  if (synth) { loadVoices(); synth.addEventListener?.("voiceschanged", loadVoices); }
+  const chunks = t => t.match(/[^.!?]+[.!?]*["']?\s*/g)?.map(s => s.trim()).filter(Boolean) || [t];
+  function sayOne(t, id) {
+    const guess = 700 + t.length * 70 / cfg.rate;
+    if (!synth) return wait(guess);
+    return new Promise(res => {
+      const u = new SpeechSynthesisUtterance(t), v = pickVoice();
+      u.lang = v?.lang || "en-GB"; if (v) u.voice = v; u.rate = .97 * cfg.rate;
+      let started = false, done = false; const end = () => { if (!done) { done = true; res(); } };
+      window._u = u; // keep a reference, or some browsers drop it mid-sentence
+      u.onstart = () => started = true; u.onend = end; u.onerror = () => started ? end() : setTimeout(end, guess * fast);
+      setTimeout(() => { if (!started) end(); }, (guess + 2500) * fast);
+      setTimeout(end, guess * 3 * fast);
+      synth.speak(u);
+    });
+  }
+  async function say(t, id = run) {
+    for (const c of chunks(t)) { if (id !== run || skip?.hit) return; await sayOne(c, id); }
+  }
+  function hush() { try { synth?.cancel(); } catch (e) {} }
+
+  // A soft two-note chime when time's up
+  let actx = null;
+  function chime() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime;
+      [[660, 0], [880, .16]].forEach(([f, dt]) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+        g.gain.setValueAtTime(0, t0 + dt); g.gain.linearRampToValueAtTime(.18, t0 + dt + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + dt + .5);
+        o.start(t0 + dt); o.stop(t0 + dt + .55);
+      });
+    } catch (e) {}
+  }
+
+  const COLOURS = { brown: "Landmark", green: "Around here", blue: "Right now", white: "General knowledge" };
+  function show(kind, top, big, small = "", phase = "") {
+    document.body.dataset.sign = kind; document.body.dataset.phase = phase;
+    $("place").textContent = top; $("big").textContent = big; $("extra").textContent = small;
+  }
+  function addHistory(q) {
+    history.unshift(q); history = history.slice(0, 30);
+    $("history").hidden = false;
+    $("histList").replaceChildren(...history.map(h => {
+      const li = document.createElement("li"), q = document.createElement("span"), a = document.createElement("b");
+      q.textContent = h.q; a.textContent = h.a; li.append(q, a); return li;
+    }));
+  }
+  function answerLine(q) {
+    if (/^(True|False)$/.test(q.a)) return `That's ${q.a.toLowerCase()}.`;
+    if (/^(It|They|There|That|The answer) /.test(q.a)) return q.a.replace(/[.!]?$/, ".");
+    const lead = ["The answer is", "It's", "Answer:"][Math.floor(st.rand() * 3)];
+    return `${lead} ${q.a}${/[.!?]$/.test(q.a) ? "" : "."}`;
+  }
+  async function ask(q, id) {
+    current = q; skip = { hit: false };
+    const intro = q.type === "general" ? "" : q.place.replace(/,.*$/, "") + ". ";
+    show(q.colour, q.place, q.q, "", "q");
+    await say(intro + q.q, id); if (id !== run) return;
+    if (!skip.hit) {
+      const t = cfg.think * 1000;
+      const bar = $("bar").animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: t * fast, fill: "forwards" });
+      for (let left = t; left > 0 && !skip.hit && id === run; left -= 250) await wait(250);
+      bar.cancel(); if (id !== run) return;
+      if (!skip.hit) chime();
+    }
+    skip.hit = false;
+    show(q.colour, q.place, q.a, q.more, "a");
+    addHistory(q);
+    await say(answerLine(q) + (q.more ? " " + q.more : ""), id);
+  }
+
+  async function keepAwake() { try { lock = await navigator.wakeLock?.request("screen"); } catch (e) {} }
+  // iPhones and many Androids stop speaking when the screen locks or the page is hidden, so pause, and pick up again on return
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { if (!$("stop").hidden) { paused = true; hush(); } }
+    else if (paused) { paused = false; keepAwake(); }
+  });
+
+  function begin(asked) {
+    hush(); here = null; track = []; st = newState(asked);
+    document.body.classList.add("driving");
+    for (const id of ["start", "sim", "settings"]) $(id).hidden = true;
+    for (const id of ["stop", "repeat", "skip"]) $(id).hidden = false;
+    // Unlock audio from the button press
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
+    return ++run;
+  }
+  function halt(top = "Car Quiz", big = "Stopped", small = "Press start to play again.") {
+    run++; hush(); paused = false;
+    if (watch != null) navigator.geolocation.clearWatch(watch); watch = null;
+    lock?.release().catch(() => {}); lock = null;
+    document.body.classList.remove("driving");
+    for (const id of ["start", "sim", "settings"]) $(id).hidden = false;
+    for (const id of ["stop", "repeat", "skip"]) $(id).hidden = true;
+    show("blue", top, big, small);
+  }
+  $("stop").onclick = () => halt();
+  $("skip").onclick = () => { if (skip) skip.hit = true; hush(); };
+  $("repeat").onclick = async () => { if (!current) return; hush(); await wait(150); if (document.body.dataset.phase === "a") say(answerLine(current) + " " + current.more); else say(current.q); };
+
+  // Direction of travel, from the last couple of fixes at least 80 metres apart
+  function motion() {
+    if (track.length < 2) return null;
+    const a = track[0], b = track[track.length - 1];
+    const d = miles(a[0], a[1], b[0], b[1]), hours = (b[2] - a[2]) / 3.6e6;
+    if (d < .05 || hours <= 0) return null;
+    return { head: bearing(a[0], a[1], b[0], b[1]), speed: d / hours };
+  }
+  function addFix(lat, lon, t) {
+    here = [lat, lon, t];
+    track.push(here);
+    while (track.length > 2 && (miles(track[1][0], track[1][1], lat, lon) > .05 || t - track[0][2] > 9e4)) track.shift();
+  }
+
+  async function loop(id, where, label) {
+    let n = 0;
+    while (id === run) {
+      if (paused) { await wait(500); continue; }
+      const w = where();
+      const q = pick(w ? w[0] : null, w ? w[1] : null, st, { mv: w ? w[2] : null, kids: cfg.who === "kids" });
+      await ask(q, id); if (id !== run) return;
+      if (label === "gps") saveAsked(st.asked);
+      n++;
+      await wait(3500);
+      if (cfg.gap && id === run) { show(document.body.dataset.sign, "Car Quiz", "Next question soon", `${n} so far`); await wait(cfg.gap * 1000); }
+      if (label === "sim" && w && w[3]) return;
+    }
+  }
+
+  $("start").onclick = async () => {
+    const id = begin(loadAsked());
+    show("blue", "Car Quiz", "Off we go", "Finding out where you are…");
+    const hello = say("Welcome to Car Quiz. Shout out your answers.", id); keepAwake();
+    if (!navigator.geolocation) { await hello; show("white", "Car Quiz", "General knowledge only", "This browser can't tell where you are."); }
+    else watch = navigator.geolocation.watchPosition(e => addFix(e.coords.latitude, e.coords.longitude, Date.now()),
+      e => { if (e.code === 1 && id === run) halt("Location is off", "Allow location, then press start", "Look in your browser's settings for this site. Without it, there are only general knowledge questions."); },
+      { enableHighAccuracy: true, maximumAge: 5000 });
+    await hello;
+    for (let i = 0; i < 20 && !here && id === run; i++) await wait(500);
+    loop(id, () => here && Date.now() - here[2] < 3e5 ? [here[0], here[1], motion()] : null, "gps");
+  };
+
+  $("sim").onclick = async () => {
+    const id = begin(new Set());
+    const end = DEMO.at(-1)[2]; let m = 0;
+    show("blue", "Pretend drive", "London to York", "The miles are sped up between questions.");
+    await say("Let's pretend to drive from London to York.", id);
+    loop(id, () => {
+      m = Math.min(end, m + 5);
+      const i = DEMO.findIndex(p => p[2] >= m), p = DEMO[Math.max(0, i)], prev = DEMO[Math.max(0, i - 2)];
+      $("extra").textContent = `Mile ${Math.round(m)} of ${Math.round(end)}`;
+      return [p[0], p[1], { head: bearing(prev[0], prev[1], p[0], p[1]), speed: 60 }, m >= end];
+    }, "sim").then(async () => { if (id === run) { show("brown", "Pretend drive", "You've arrived in York"); await say("You've arrived in York. That's the end of the pretend drive.", id); if (id === run) halt("Pretend drive", "You've arrived in York", "Press start on a real journey to play properly."); } });
+  };
+
+  // Settings
+  const bind = (id, key, num) => { const el = $(id); el.value = String(cfg[key]); el.onchange = () => { cfg[key] = num ? +el.value : el.value; saveCfg(); }; };
+  bind("gap", "gap", 1); bind("think", "think", 1); bind("who", "who"); bind("rate", "rate", 1); bind("voice", "voice");
+  $("test").onclick = () => { hush(); say("This is how the questions will sound. Which is the longest river in Britain?", run); };
+  $("forget").onclick = () => { try { localStorage.removeItem("asked"); } catch (e) {} $("forget").textContent = "Done: questions can repeat now"; };
+  $("count").textContent = (QUIZ.length + SPOTS.length + BORN.length).toLocaleString("en-GB");
+
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+if (typeof module !== "undefined") module.exports = { pick, newState, miles, QUIZ, SPOTS, BORN, MAKERS };

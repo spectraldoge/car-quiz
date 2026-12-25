@@ -1,41 +1,89 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>Car Quiz</title>
-<meta name="description" content="A quiz for the car that asks about the places you're driving past. Press start and put the phone down.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A hands-free quiz for car journeys. It asks about the places you're driving past, leaves a gap for shouting, then reads out the answer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta property="og:title" content="Car Quiz"><meta property="og:description" content="A hands-free quiz about the places you're driving past.">
-<meta name="theme-color" content="#0062a8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Car Quiz">
+<meta name="theme-color" content="#101418"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Car Quiz">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#15181b);--ink:light-dark(#17191b,#f1f3f4);--line:light-dark(#c3c8cc,#454c52);--sign:#0062a8}
+:root{color-scheme:dark;--bg:#101418;--panel:#1b2127;--ink:#eef1f3;--dim:#a9b3bb;--line:#38424b;--sign:#0062a8;--sink:#fff;--edge:#fff;--amber:#ffc72c}
+body[data-sign=brown]{--sign:#6e3f1c}body[data-sign=green]{--sign:#00703c}body[data-sign=white]{--sign:#24292e;--sink:#fff;--edge:var(--amber)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,Arial,sans-serif;overflow-x:clip}
-body.general{--sign:#00613a}
-main{max-width:760px;margin:auto;padding:16px}
-.sign{background:var(--sign);color:#fff;border-radius:18px;padding:6px;transition:background .6s}
-.in{border:3px solid #fff;border-radius:13px;min-height:min(60vh,470px);padding:20px;display:flex;flex-direction:column}
-#place{font-weight:600;min-height:1.5em}
-h1{font-size:clamp(28px,7.4vw,46px);line-height:1.12;font-weight:800;margin:auto 0;padding:16px 0;text-wrap:balance}
-#extra{margin:0;min-height:3em}
-.bar{height:8px;background:#ffffff40;border-radius:4px;margin-top:12px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:#ffd200}
-button,select{font:inherit;min-height:52px;border-radius:8px}
-button{border:0;padding:8px 20px;font-weight:800;cursor:pointer;background:var(--ink);color:var(--bg)}
-button.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.go{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.go button{flex:1 1 200px}
-label{font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0}
-select{padding:8px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
-:focus-visible{outline:4px solid #ffd200;outline-offset:2px}[hidden]{display:none!important}
-small{font-size:15px;display:block;margin-top:24px}a{color:inherit}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,"Helvetica Neue",Arial,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
+main{max-width:760px;margin:auto;padding:14px 14px 40px}
+.sign{background:var(--sign);color:var(--sink);border-radius:20px;padding:7px;transition:background .5s,color .5s;box-shadow:0 10px 30px #0006}
+.in{border:3px solid var(--edge);border-radius:14px;min-height:min(56vh,460px);padding:18px 20px 20px;display:flex;flex-direction:column;transition:border-color .5s}
+body.driving .in{min-height:calc(100svh - 190px)}
+.top{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:16px}
+#phase{opacity:.85}
+h1{font-size:clamp(28px,7.2vw,50px);line-height:1.12;font-weight:800;margin:auto 0;padding:18px 0;text-wrap:balance;overflow-wrap:break-word}
+body[data-phase=a] h1{font-size:clamp(34px,9.5vw,64px)}
+#extra{margin:0;min-height:1.5em;font-size:18px}
+.bar{height:10px;background:color-mix(in srgb,var(--sink) 22%,transparent);border-radius:5px;margin-top:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--amber);transform:scaleX(0);transform-origin:left}
+button,select{font:inherit;min-height:56px;border-radius:12px;color:var(--ink)}
+button{border:0;padding:8px 18px;font-weight:800;cursor:pointer;background:var(--panel);border:2px solid var(--line)}
+button.go{background:var(--amber);border-color:var(--amber);color:#111;font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.row button{flex:1 1 150px}
+#controls button{flex:1 1 90px}
+:focus-visible{outline:4px solid var(--amber);outline-offset:2px}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body><main>
-<section class="sign"><div class="in"><div id="place">Car Quiz</div>
-<h1 id="big" aria-live="polite">Press start, then put the phone down</h1>
-<p id="extra">It asks about places as you drive past them, leaves a gap for shouting, then gives the answer.</p>
-<div class="bar"><i id="bar"></i></div></div></section>
-<div class="go"><button id="gps">Start driving</button><button id="sim" class="alt">Try a pretend drive</button><button id="stop" class="alt" hidden>Stop</button></div>
-<label id="often">How often?<select id="gap"><option value="0" selected>Non-stop</option><option value="45">Short breathers</option><option value="180">Every few minutes</option></select></label>
-<small id="note">Keep this page open while you drive. Your location stays on your phone. Local questions are fullest in the UK and Ireland. Facts come from <a href="https://www.wikidata.org">Wikidata</a> and the <a href="https://opentdb.com">Open Trivia Database</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), and some may be wrong.</small>
+</style></head><body data-sign="blue"><main>
+
+<section class="sign" aria-live="polite"><div class="in">
+<div class="top"><span id="place">Car Quiz</span><span id="phase"></span></div>
+<h1 id="big">A quiz about the road you're on</h1>
+<p id="extra">Press start and put the phone down. It asks about places as you pass them, leaves a gap for shouting, then reads out the answer.</p>
+<div class="bar"><i id="bar"></i></div>
+</div></section>
+<style>body[data-phase=q] #phase::after{content:"Question"}body[data-phase=a] #phase::after{content:"Answer"}</style>
+
+<div class="row" id="controls">
+<button id="start" class="go">Start driving</button>
+<button id="sim">Try a pretend drive</button>
+<button id="repeat" hidden>Repeat</button><button id="skip" hidden>Skip</button><button id="stop" hidden>Stop</button>
+</div>
+
+<style>
+#settings{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 16px}
+#settings summary{font-weight:800;min-height:48px;display:flex;align-items:center;cursor:pointer}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.set label{font-weight:600}.set small{display:block;color:var(--dim);font-size:14px;font-weight:400;line-height:1.3}
+select{width:100%;padding:8px 12px;border:2px solid var(--line);background:var(--bg);font-size:16px}
+.set button{min-height:48px;width:100%}
+@media(max-width:480px){.set{grid-template-columns:minmax(0,1fr)}}
+</style>
+<details id="settings">
+<summary>Settings</summary>
+<div class="set"><label for="who">Who's in the car</label><select id="who"><option value="all">Everyone</option><option value="kids">Children too: easier questions</option></select></div>
+<div class="set"><label for="gap">Pace<small>Non-stop asks about one question every 20 seconds</small></label><select id="gap"><option value="0">Non-stop</option><option value="45">Short breathers</option><option value="180">Every few minutes</option></select></div>
+<div class="set"><label for="think">Thinking time</label><select id="think"><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="12">12 seconds</option><option value="20">20 seconds</option></select></div>
+<div class="set"><label for="voice">Voice<small>Voices come from your phone. Premium ones sound best</small></label><select id="voice"><option value="">Best available</option></select></div>
+<div class="set"><label for="rate">Speaking speed</label><select id="rate"><option value="0.85">Slower</option><option value="1">Normal</option><option value="1.15">Faster</option></select></div>
+<div class="set"><span></span><button id="test">Test the voice</button></div>
+<div class="set"><label>Repeats<small>It remembers what it's asked, so the drive home is different</small></label><button id="forget">Let old questions come back</button></div>
+</details>
+
+<style>
+#history{margin-top:18px}
+#history h2{font-size:18px;margin:0 0 6px}
+#histList{list-style:none;margin:0;padding:0}
+#histList li{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:2px}
+#histList span{color:var(--dim);font-size:15px}#histList b{font-size:17px}
+</style>
+<section id="history" hidden><h2>Recent answers</h2><ol id="histList"></ol></section>
+
+<style>
+footer{color:var(--dim);font-size:14px;margin-top:28px;line-height:1.5}footer a{color:inherit}
+footer p{margin:0 0 8px}
+</style>
+<footer>
+<p>Keep this page open on screen while you drive; most phones stop the voice when the screen locks. A phone mount and a second phone work best if you use your phone as a sat nav. Your location never leaves your phone.</p>
+<p>There are <span id="count">thousands of</span> written questions, plus ones worked out from where you are: towns, rivers, hills, football grounds and distances. Local questions are fullest in the UK and Ireland. Facts come from <a href="https://www.wikidata.org">Wikidata</a> and the <a href="https://opentdb.com">Open Trivia Database</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), and a few may be wrong.</p>
+</footer>
 </main>
-<script src="questions.js"></script><script src="people.js"></script><script src="towns.js"></script><script src="trivia.js"></script><script src="quiz.js"></script></body></html>
+<script src="questions.js"></script><script src="people.js"></script><script src="towns.js"></script><script src="extra.js"></script><script src="trivia.js"></script><script src="quiz.js"></script>
+</body></html>
