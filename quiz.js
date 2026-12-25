@@ -18,6 +18,9 @@ const within = (list, lat, lon, r, at = 1) => list.map(x => [miles(lat, lon, x[a
 const CITIES = [["London",51.507,-.128],["Birmingham",52.48,-1.9],["Manchester",53.48,-2.24],["Liverpool",53.41,-2.98],["Leeds",53.8,-1.55],["Newcastle",54.98,-1.61],["Bristol",51.45,-2.59],["Cardiff",51.48,-3.18],["Edinburgh",55.95,-3.19],["Glasgow",55.86,-4.25],["Aberdeen",57.15,-2.1],["Inverness",57.48,-4.22],["Norwich",52.63,1.3],["Plymouth",50.37,-4.14],["Brighton",50.82,-.14],["Belfast",54.6,-5.93],["Dublin",53.35,-6.26],["York",53.96,-1.08],["Nottingham",52.95,-1.15],["Southampton",50.9,-1.4],["Land's End",50.066,-5.715],["John o' Groats",58.64,-3.07],["Sheffield",53.38,-1.47],["Swansea",51.62,-3.94],["Hull",53.74,-.33],["Oxford",51.75,-1.26],["Cambridge",52.2,.12],["Blackpool",53.82,-3.05],["Dover",51.13,1.31],["Holyhead",53.31,-4.63],
 ["Paris",48.857,2.35],["Amsterdam",52.37,4.9],["Brussels",50.85,4.35],["Berlin",52.52,13.4],["Madrid",40.42,-3.7],["Barcelona",41.39,2.17],["Rome",41.9,12.5],["Milan",45.46,9.19],["Vienna",48.21,16.37],["Prague",50.08,14.44],["Oslo",59.91,10.75],["Copenhagen",55.68,12.57],["Stockholm",59.33,18.07],["Reykjavik",64.15,-21.94],["Lisbon",38.72,-9.14],["Athens",37.98,23.73],["Istanbul",41.01,28.98],["Moscow",55.76,37.62],["Cairo",30.04,31.24],["New York",40.71,-74.01],["Toronto",43.65,-79.38],["Los Angeles",34.05,-118.24],["Miami",25.76,-80.19],["Rio de Janeiro",-22.91,-43.17],["Cape Town",-33.92,18.42],["Nairobi",-1.29,36.82],["Dubai",25.2,55.27],["Mumbai",19.08,72.88],["Bangkok",13.76,100.5],["Beijing",39.9,116.41],["Tokyo",35.68,139.69],["Sydney",-33.87,151.21],["the North Pole",90,0],["the Eiffel Tower",48.858,2.294]];
 const UK_CITIES = CITIES.slice(0, 30);
+const IE_CITIES = [["Dublin",53.35,-6.26],["Belfast",54.6,-5.93],["Cork",51.9,-8.47],["Galway",53.27,-9.05],["Limerick",52.66,-8.63],["Waterford",52.26,-7.11],["Derry",55.0,-7.32],["Sligo",54.27,-8.47],["Killarney",52.06,-9.5],["Kilkenny",52.65,-7.25],["Athlone",53.42,-7.94],["Donegal",54.65,-8.11],["Wexford",52.34,-6.46],["Holyhead",53.31,-4.63],["Liverpool",53.41,-2.98],["Glasgow",55.86,-4.25],["London",51.507,-.128]];
+const inIreland = (lat, lon) => lat > 51.3 && lat < 55.5 && lon < -5.4 && lon > -10.7;
+const homeCities = ctx => inIreland(ctx.lat, ctx.lon) ? IE_CITIES : UK_CITIES; // in Ireland, ask about Irish places
 
 const IRISH = new Set("Antrim Armagh Carlow Cavan Clare Cork Derry Donegal Down Dublin Fermanagh Galway Kerry Kildare Kilkenny Laois Leitrim Limerick Longford Louth Mayo Meath Monaghan Offaly Roscommon Sligo Tipperary Tyrone Waterford Westmeath Wexford Wicklow".split(" ").concat("County Londonderry", "Londonderry"));
 
@@ -138,7 +141,7 @@ const MAKERS = {
     return { id: "c" + near[0], place: "Around here", q: `Which of these is closest to us right now? ${three(near[0], b[0], c[0], ctx.r)}?`, a: near[0], more: `It's about ${roundMiles(Math.max(1, dn))} ${dn < 1.5 ? "mile" : "miles"} away.` };
   }],
   nearer: [1.1, "blue", ctx => {
-    const list = ctx.kids ? UK_CITIES : CITIES; // "Vienna or Prague?" is too hard from Lancashire
+    const list = ctx.kids || ctx.r() < .5 ? homeCities(ctx) : CITIES; // "Vienna or Prague?" is too hard from Lancashire, and fine now and then
     for (let i = 0; i < 40; i++) {
       const a = any(list, ctx.r), b = any(list, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), y = globe(ctx.lat, ctx.lon, b[1], b[2]), id = "n" + [a[0], b[0]].sort().join("/");
       if (a === b || x < 25 || y / x < 1.12 || y / x > 2.2 || ctx.st.asked.has(id)) continue;
@@ -156,7 +159,7 @@ const MAKERS = {
   }],
   way: [.8, "blue", ctx => {
     for (let i = 0; i < 30; i++) {
-      const a = any(UK_CITIES.concat(CITIES.slice(30, 45)), ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), b = bearing(ctx.lat, ctx.lon, a[1], a[2]);
+      const a = any(homeCities(ctx).concat(CITIES.slice(30, 45)), ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), b = bearing(ctx.lat, ctx.lon, a[1], a[2]);
       const k = Math.round(b / 90) % 4, off = Math.abs(turn(k * 90, b)), id = "w" + a[0] + Math.round(ctx.lat * 2);
       if (x < 15 || off > 25 || ctx.st.asked.has(id)) continue;
       return { id, place: "Right now", q: `Is ${a[0]} north, south, east or west of here?`, a: ["North", "East", "South", "West"][k], more: `It's ${roundMiles(x)} miles away.` };
@@ -166,7 +169,7 @@ const MAKERS = {
   pointing: [.5, "blue", ctx => {
     if (!ctx.mv || ctx.mv.speed < 15) return null;
     for (let i = 0; i < 20; i++) {
-      const a = any(UK_CITIES, ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), t = turn(ctx.mv.head, bearing(ctx.lat, ctx.lon, a[1], a[2])), id = "x" + a[0] + Math.round(ctx.lat * 2);
+      const a = any(homeCities(ctx), ctx.r), x = globe(ctx.lat, ctx.lon, a[1], a[2]), t = turn(ctx.mv.head, bearing(ctx.lat, ctx.lon, a[1], a[2])), id = "x" + a[0] + Math.round(ctx.lat * 2);
       if (x < 20 || ctx.st.asked.has(id)) continue;
       const side = Math.abs(t) < 35 ? "Straight ahead" : Math.abs(t) > 145 ? "Behind us" : t < 0 ? "To our left" : "To our right";
       return { id, place: "Right now", q: `Without looking: is ${a[0]} straight ahead, behind us, to our left or to our right?`, a: side, more: `It's ${roundMiles(x)} miles away.` };
@@ -192,7 +195,8 @@ const MAKERS = {
     const a = any(near, ctx.r), o = uniq(t.map(x => x[4])).filter(c => c !== a[4] && IRISH.has(c) === IRISH.has(a[4])).slice(0, 5);
     if (o.length < 2) return null;
     const b = any(o, ctx.r), c = any(o.filter(x => x !== b), ctx.r);
-    return { id: "k" + a[0], look: a[0], place: a[0], q: `Which historic county is ${a[0]} in? ${three(a[4], b, c, ctx.r)}?`, a: a[4], more: "" };
+    // In Ireland the counties are still the counties; in Britain many have changed, so say "historic"
+    return { id: "k" + a[0], look: a[0], place: a[0], q: `Which ${IRISH.has(a[4]) ? "" : "historic "}county is ${a[0]} in? ${three(a[4], b, c, ctx.r)}?`, a: a[4], more: "" };
   }],
   river: [2, "green", ctx => {
     const a = within(RIVERS, ctx.lat, ctx.lon, 12).find(x => !ctx.st.asked.has("r" + x[0]));
