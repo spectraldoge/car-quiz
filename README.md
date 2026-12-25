@@ -1,12 +1,25 @@
 # Car Quiz
 
-A hands-free quiz for the car. It asks about places as you drive past them, leaves a gap for shouting, then gives the answer. No scores, no server, no accounts.
+A hands-free quiz for car journeys: https://spectraldoge.github.io/car-quiz/
 
-- `questions.js`: handwritten place questions, general knowledge, and the pretend drive
-- `trivia.js`: general knowledge, mostly from the Open Trivia Database. This file is CC BY-SA 4.0
-- `towns.js`: UK and Irish towns, rivers and football grounds, from Wikidata (CC0)
-- `people.js`: famous people by birthplace, from Wikidata (CC0)
-- `quiz.js`: decides what to ask and reads it aloud
-- `sw.js`: keeps it working without signal
+Press start, put the phone in its holder, and it asks a question about every 20 seconds, out loud: about the places you're passing, the people born there, nearby hills, rivers, football grounds and landmarks, and general knowledge. It leaves a gap for everyone to shout, plays a chime, then reads out the answer. There's no scoring and nothing to tap.
 
-It's plain HTML and JavaScript, so any static host over HTTPS will run it.
+- **Knows where you're going.** It works out your direction of travel, prefers places ahead of you, and says when something's coming up on the left or right.
+- **Never repeats on the way home.** It remembers what it's asked on this phone.
+- **Works without signal** once it's been opened, and your location never leaves the phone.
+- **Settings:** children in the car (easier questions), pace, thinking time, voice and speed, and an experimental option for steering-wheel buttons.
+
+## Files
+
+- `index.html`: the page
+- `quiz.js`: picks questions and reads them aloud
+- `questions.js`: about 200 handwritten place questions, each checked against Wikipedia, and the pretend drive
+- `trivia.js`: general knowledge, mostly from the Open Trivia Database, read through by hand. This file is CC BY-SA 4.0
+- `people.js`, `towns.js`, `extra.js`: people by birthplace, towns, rivers, football grounds, hills and landmarks, from Wikidata (CC0)
+- `sw.js`: keeps it working offline
+
+## Testing
+
+`node test/simulate.js` drives six routes and reports how many questions were local and whether anything repeated or came out malformed. `node test/simulate.js kids` does the same with the children setting.
+
+It's plain HTML and JavaScript with no build step, so any static host over HTTPS will run it.
