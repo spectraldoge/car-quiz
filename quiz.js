@@ -507,6 +507,11 @@ if (typeof document !== "undefined") {
       { enableHighAccuracy: true, maximumAge: 5000 });
     await hello;
     for (let i = 0; i < 20 && !here && id === run; i++) await wait(500);
+    // Say where we are, so everyone knows it's working
+    if (here && id === run) {
+      const t = within(TOWNS, here[0], here[1], 8).find(t => t[5] >= 10);
+      if (t) { const d = miles(here[0], here[1], t[1], t[2]); show("blue", "Car Quiz", d < 1.5 ? `In ${t[0]}` : `Near ${t[0]}`, "First question coming up"); await say(`${d < 1.5 ? "We're in" : "We're near"} ${t[0]}. Here's the first question.`, id); }
+    }
     loop(id, () => here && Date.now() - here[2] < 3e5 ? [here[0], here[1], motion()] : null, "gps");
   };
 
